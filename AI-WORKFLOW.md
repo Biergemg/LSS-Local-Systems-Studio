@@ -1,62 +1,9 @@
-# AI Workflow Log — lss-web
+# LSS WEB V10 — log operativo
 
-> Audit trail para sesiones de desarrollo asistido por IA. Los agentes escriben
-> en este archivo cuando ocurren eventos. Los humanos lo leen para auditoría,
-> calibración y retrospectivas.
->
-> Formato: `[YYYY-MM-DDThh:mmZ] [event_type] [mode] [detail]`
+## Activación local
+2026-11-06: se crea la skill `lss-web-v10`, contrato de fases, módulos especializados y scripts de verificación. Los expedientes históricos se retiran de la ruta operativa y se preservan fuera del repositorio.
+2026-11-06: **no se declara certificación estética ni QA del sitio actual**. Los resultados históricos no son una evaluación nueva.
+Todo nuevo trabajo escribe evidencias ejecutadas en `v10/runs/<id>/` y usa `v10/contract.json` como fuente normativa.
 
----
-
-## Session Log
-
-```
-2026-04-25T00:00:00Z session_start [standard] agent=claude-code contract_version=none memory=engram
-2026-04-25T00:00:00Z skill_install [standard] advanced-ai-dev-skill v0.9.0→v1.0.0
-2026-04-25T00:00:00Z contract_create [standard] CLAUDE.md contract_version=1 baseline_warnings=1
-2026-04-25T00:00:00Z agents_update [standard] AGENTS.md — fases SDD añadidas, nextjs-agent-rules preservadas
-2026-04-25T00:00:00Z hook_install [standard] .git/hooks/pre-commit — context rolling
-2026-04-25T00:00:00Z artifacts_create [standard] HANDOVER.md, AI-WORKFLOW.md, tooling-compatibility.md, ai-risk-register.md, ai-eval-rubric.md, .ai-context/session-context.md
-2026-04-25T00:00:00Z settings_update [standard] ~/.claude/settings.json — hooks SessionStart+PreCompact añadidos
-2026-04-25T00:00:00Z session_close [standard] phase=init handover=created
-```
-
----
-
-## Architectural Decision Log
-
-### 2026-04-25 — Skill advanced-ai-dev-skill v1.0.0 como protocolo base
-
-**Context:** El proyecto lss-web no tenía contrato de agente ni protocolo de verificación.
-**Decision:** Instalar advanced-ai-dev-skill v1.0.0 y crear todos sus artefactos.
-**Evidence:** package.json leído, lint ejecutado (1 error preexistente), Engram ya instalado.
-**Alternatives rejected:** mantener solo CLAUDE.md mínimo — rechazado por falta de gates y memory protocol.
-**Mode:** standard
-
----
-
-## Gate Results Summary
-
-| Date | Gate | Mode | Result | Task | Notes |
-|------|------|------|--------|------|-------|
-| 2026-04-25 | — | standard | N/A | Inicialización skill | No se escribió código en esta sesión |
-
----
-
-## Override Log
-
-_(ninguno registrado)_
-
----
-
-## MCP Server Registry
-
-| Server | Version | Verified | Checklist | Notes |
-|--------|---------|----------|-----------|-------|
-| engram | latest | 2026-04-25 | Passed | stdio MCP, memory persistente entre sesiones |
-
----
-
-## Calibration Notes
-
-_(pendiente — completar tras primera fase de desarrollo con gates activos)_
+## Regla de registro
+Anotar para cada fase fecha, fuente/commit, ejecutor, comando, exit code, archivo de evidencia, decisión humana y estado PASS/FAIL/BLOCKED. No inventar invocaciones ni resúmenes.

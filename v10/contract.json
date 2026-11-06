@@ -1,0 +1,107 @@
+{
+  "schema": "lss-web-v10/1",
+  "version": "10.0.0",
+  "name": "LSS WEB V10",
+  "status": "protocol-installed-not-certified",
+  "modes": {
+    "research": [
+      "intake",
+      "research"
+    ],
+    "new-build": [
+      "intake",
+      "research",
+      "concepts",
+      "styleframes",
+      "motion",
+      "assets",
+      "implementation",
+      "technical-qa",
+      "independent-review",
+      "human-approval"
+    ],
+    "revision": [
+      "intake",
+      "impact-analysis",
+      "implementation",
+      "technical-qa",
+      "independent-review",
+      "human-approval"
+    ],
+    "hotfix": [
+      "intake",
+      "impact-analysis",
+      "implementation",
+      "technical-qa",
+      "human-approval"
+    ]
+  },
+  "gates": {
+    "intake": {
+      "artifact": "brief.md",
+      "owner": "project lead"
+    },
+    "research": {
+      "artifact": "research.md",
+      "owner": "research",
+      "sourceRequired": true
+    },
+    "concepts": {
+      "artifact": "concepts.md",
+      "owner": "creative director",
+      "requiresHumanDecision": true
+    },
+    "styleframes": {
+      "artifact": "styleframes.md",
+      "owner": "art director",
+      "requiresHumanDecision": true
+    },
+    "motion": {
+      "artifact": "motion.md",
+      "owner": "motion",
+      "requiresHumanDecision": true
+    },
+    "assets": {
+      "artifact": "assets.md",
+      "owner": "design",
+      "licenseRequired": true
+    },
+    "impact-analysis": {
+      "artifact": "impact.md",
+      "owner": "engineer",
+      "riskBased": true
+    },
+    "implementation": {
+      "artifact": "implementation.md",
+      "owner": "engineer",
+      "commitRequired": true
+    },
+    "technical-qa": {
+      "artifact": "qa.json",
+      "owner": "test runner",
+      "requiresExecutedTests": true
+    },
+    "independent-review": {
+      "artifact": "independent-review.md",
+      "owner": "independent reviewer",
+      "distinctFromBuilder": true
+    },
+    "human-approval": {
+      "artifact": "human-approval.md",
+      "owner": "project owner",
+      "requiresHuman": true
+    }
+  },
+  "protection": {
+    "productionApproval": true,
+    "reviewerDistinct": true,
+    "allowMissingEvidence": false,
+    "allowInvalidMetrics": false,
+    "defaultStatus": "BLOCKED"
+  },
+  "profiles": [
+    "premium-commercial",
+    "signature-studio",
+    "cinematic-flagship"
+  ]
+}
