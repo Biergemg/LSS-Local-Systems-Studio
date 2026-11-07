@@ -35,6 +35,9 @@ export function makeFixture({ anchors = true, builderAlsoOwner = false } = {}) {
   g('init', '-q', '-b', 'main'); g('config', 'user.email', 'fx@test.local'); g('config', 'user.name', 'fx'); g('config', 'core.autocrlf', 'false');
   for (const p of ['lib', 'scripts', 'rubric']) cpSync(join(REAL, 'v10', p), join(dir, 'v10', p), { recursive: true });
   cpSync(join(REAL, 'v10', 'contract.json'), join(dir, 'v10', 'contract.json'));
+  cpSync(join(REAL, 'v10', 'skill'), join(dir, 'v10', 'skill'), { recursive: true });
+  for (const q of ['tests', 'scripts']) cpSync(join(REAL, 'v10', 'qa', q), join(dir, 'v10', 'qa', q), { recursive: true });
+  for (const q of ['playwright.config.mjs', 'package.json']) cpSync(join(REAL, 'v10', 'qa', q), join(dir, 'v10', 'qa', q));
   mkdirSync(join(dir, 'v10', 'trust'), { recursive: true }); mkdirSync(join(dir, 'app'), { recursive: true }); mkdirSync(join(dir, 'v10', 'qa'), { recursive: true });
   writeFileSync(join(dir, 'v10', 'qa.config.json'), JSON.stringify(FX_CFG, null, 2));
   writeFileSync(join(dir, 'package.json'), '{"name":"fx","version":"1.0.0"}\n'); writeFileSync(join(dir, 'package-lock.json'), '{"lockfileVersion":3}\n'); writeFileSync(join(dir, 'v10', 'qa', 'package-lock.json'), '{"lockfileVersion":3}\n');

@@ -5,8 +5,8 @@ import { git, blobDigest } from './git.mjs';
 import { canonical, readJson } from './util.mjs';
 import { verifySigned } from './trust.mjs';
 
-const PINNED_PREFIXES = ['v10/lib/', 'v10/scripts/'];
-const PINNED_FILES = ['v10/contract.json', 'v10/qa.config.json', 'v10/rubric/rubric.json', 'v10/trust/roles.json', 'v10/trust/allowed_signers'];
+const PINNED_PREFIXES = ['v10/lib/', 'v10/scripts/', 'v10/qa/tests/', 'v10/qa/scripts/', 'v10/skill/'];
+const PINNED_FILES = ['v10/contract.json', 'v10/qa.config.json', 'v10/rubric/rubric.json', 'v10/trust/roles.json', 'v10/trust/allowed_signers', 'v10/qa/playwright.config.mjs', 'v10/qa/package.json', 'v10/qa/package-lock.json', '.github/workflows/ci.yml', '.github/CODEOWNERS', 'AGENTS.md', 'CLAUDE.md'];
 
 export function computePins(root, commit) {
   const names = git(root, ['ls-tree', '-r', '--name-only', '-z', commit]).stdout.split('\0').filter(Boolean);

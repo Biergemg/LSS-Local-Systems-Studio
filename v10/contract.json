@@ -21,11 +21,11 @@
   "modeOrder": ["research", "hotfix", "revision", "new-build"],
   "modeFloor": {
     "hotfixMax": { "files": 6, "changedLines": 60 },
-    "hotfixForbidTouch": ["^package(-lock)?\\.json$", "^v10/qa/package(-lock)?\\.json$", "^\\.github/", "^next\\.config\\.", "^middleware\\.", "^app/api/"],
+    "hotfixForbidTouch": ["^package(-lock)?\\.json$", "^v10/", "^\\.github/", "^next\\.config\\.", "^middleware\\.", "^app/api/"],
     "newBuildIf": { "newRoutePages": 1, "newComponentFiles": 3, "newPublicMedia": 3 }
   },
   "riskFloorByPath": {
-    "critical": ["^\\.github/", "^middleware\\.", "^app/api/", "^next\\.config\\.", "^v10/(scripts|lib|trust)/"],
+    "critical": ["^\\.github/", "^middleware\\.", "^app/api/", "^next\\.config\\.", "^v10/(scripts|lib|trust|qa|rubric|skill|tests)/", "^v10/(contract|qa\\.config)\\.json$", "^(AGENTS|CLAUDE)\\.md$"],
     "high": ["^package(-lock)?\\.json$", "^v10/qa/package(-lock)?\\.json$", "^lib/(analytics|metapixel)", "^components/ui/trackingconsent"],
     "medium": ["^app/", "^components/", "^public/", "^data/"]
   },
