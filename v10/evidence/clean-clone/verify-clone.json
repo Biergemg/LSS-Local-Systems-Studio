@@ -1,0 +1,193 @@
+﻿{
+  "runId": "run-2026-11-07-8be8163c",
+  "global": [],
+  "risk": {
+    "floor": "critical",
+    "declared": null,
+    "effective": "critical"
+  },
+  "floors": {
+    "modeFloor": "revision",
+    "riskFloor": "critical"
+  },
+  "gates": {
+    "intake": {
+      "state": "NOT_STARTED",
+      "kind": "document",
+      "satisfiedAt": "VERIFIED",
+      "reasons": [],
+      "detail": {}
+    },
+    "impact-analysis": {
+      "state": "NOT_STARTED",
+      "kind": "document",
+      "satisfiedAt": "VERIFIED",
+      "reasons": [],
+      "detail": {}
+    },
+    "implementation": {
+      "state": "NOT_STARTED",
+      "kind": "document",
+      "satisfiedAt": "VERIFIED",
+      "reasons": [],
+      "detail": {}
+    },
+    "technical-qa": {
+      "state": "BLOCKED",
+      "kind": "auto",
+      "satisfiedAt": "VERIFIED",
+      "reasons": [
+        "CHECK_NOT_VERIFIED: licenses: CHECK_FAILED: licenses paso 0: exit=1 signal=null timeout=false",
+        "CHECK_NOT_VERIFIED: e2e: CHECK_FAILED: e2e paso 0: exit=1 signal=null timeout=false",
+        "CHECK_NOT_VERIFIED: cross-browser: BROWSER_UNAVAILABLE: cross-browser@firefox-1440: [browser] / carga sin errores, con idioma, t├¡tulo y un ├║nico h1 (unexpected/failed)",
+        "CHECK_NOT_VERIFIED: performance: BUDGET_EXCEEDED: /@mobile.lcpMs: 3292.97 > 2500",
+        "DEP_INCOMPLETE:implementation:NOT_STARTED"
+      ],
+      "detail": {
+        "provenance": "LOCAL_UNATTESTED",
+        "metrics": {
+          "/@mobile": {
+            "lcpMs": 3292.9659999999994,
+            "cls": 0,
+            "tbtMs": 471,
+            "scriptKB": 155.046875,
+            "imageKB": 0,
+            "totalKB": 285.0185546875
+          },
+          "/@desktop": {
+            "lcpMs": 654.28785,
+            "cls": 0,
+            "tbtMs": 30,
+            "scriptKB": 155.046875,
+            "imageKB": 0,
+            "totalKB": 285.0185546875
+          },
+          "/servicios/presencia-digital@mobile": {
+            "lcpMs": 2840.7012999999997,
+            "cls": 0,
+            "tbtMs": 185.52144999999996,
+            "scriptKB": 158.001953125,
+            "imageKB": 0,
+            "totalKB": 282.5654296875
+          },
+          "/servicios/presencia-digital@desktop": {
+            "lcpMs": 602.7719,
+            "cls": 0,
+            "tbtMs": 17,
+            "scriptKB": 158.001953125,
+            "imageKB": 0,
+            "totalKB": 282.5654296875
+          }
+        },
+        "perCheck": {
+          "lint": "OK",
+          "typecheck": "OK",
+          "build": "OK",
+          "links": "OK",
+          "licenses": "FAIL",
+          "browser": "OK",
+          "cross-browser": "BLOCKED_INFRASTRUCTURE",
+          "responsive": "OK",
+          "keyboard": "OK",
+          "reduced-motion": "OK",
+          "ctas-and-forms": "OK",
+          "e2e": "FAIL",
+          "accessibility": "OK",
+          "performance": "FAIL"
+        },
+        "infrastructure": 6,
+        "siteFindings": 7,
+        "manualPending": [
+          {
+            "source": "axe",
+            "url": "/",
+            "viewport": "320",
+            "rule": "color-contrast",
+            "impact": "serious",
+            "nodes": 101
+          },
+          {
+            "source": "axe",
+            "url": "/",
+            "viewport": "1440",
+            "rule": "color-contrast",
+            "impact": "serious",
+            "nodes": 111
+          },
+          {
+            "source": "axe",
+            "url": "/privacidad",
+            "viewport": "1440",
+            "rule": "color-contrast",
+            "impact": "serious",
+            "nodes": 1
+          },
+          {
+            "source": "axe",
+            "url": "/terminos",
+            "viewport": "1440",
+            "rule": "color-contrast",
+            "impact": "serious",
+            "nodes": 1
+          },
+          {
+            "source": "axe",
+            "url": "/servicios/presencia-digital",
+            "viewport": "320",
+            "rule": "color-contrast",
+            "impact": "serious",
+            "nodes": 2
+          },
+          {
+            "source": "axe",
+            "url": "/servicios/presencia-digital",
+            "viewport": "1440",
+            "rule": "color-contrast",
+            "impact": "serious",
+            "nodes": 1
+          }
+        ]
+      }
+    },
+    "independent-review": {
+      "state": "NOT_STARTED",
+      "kind": "review",
+      "satisfiedAt": "APPROVED",
+      "reasons": [
+        "AWAITING_HUMAN_REVIEWS"
+      ],
+      "detail": {
+        "valid": 0,
+        "required": 1,
+        "aiCriticReportedSeparately": {
+          "present": false
+        }
+      }
+    },
+    "owner-acceptance": {
+      "state": "NOT_STARTED",
+      "kind": "approval",
+      "satisfiedAt": "APPROVED",
+      "reasons": [],
+      "detail": {}
+    },
+    "publication-authorization": {
+      "state": "NOT_STARTED",
+      "kind": "approval",
+      "satisfiedAt": "APPROVED",
+      "reasons": [],
+      "detail": {}
+    }
+  },
+  "release": {
+    "technical": "BLOCKED",
+    "artisticReview": "PENDING",
+    "ownerAcceptance": "NOT_STARTED",
+    "publication": "NOT_AUTHORIZED",
+    "authenticity": "NOT_CERTIFIED",
+    "trustIssues": [],
+    "verifierPins": "MISSING",
+    "manualPending": 6,
+    "allGatesSatisfied": false
+  }
+}

@@ -1,5 +1,7 @@
 # DICTAMEN — LSS WEB V10 (segunda ronda de remediación)
 
+> **Actualización ronda 3 (2026-11-07):** el veredicto de este dictamen **se mantiene**: V10 NO es «ENGINEERING VERIFIED». Estado vigente, corridas y matriz en `MATRIZ-FINAL.md`, `ENTREGABLE-A-INFRAESTRUCTURA.md` y `ENTREGABLE-B-SITIO.md`. Cambios de cifras respecto a las que siguen: adversarial **61/61** (T00–T44; se añadieron 7 pruebas: T38–T39 del alcance de licencias y T40–T44, que cierran huecos hallados por mutación; 20/20 mutantes finales); corrida vigente `run-2026-11-07-8be8163c` (commit `6eaaaa5`): móvil `/` LCP 3293 ms · TBT 471 ms, servicios LCP 2841 ms · TBT 186 ms (**código del sitio idéntico al de la ronda 2: la diferencia es variación de laboratorio, no mejora**); E2E Chromium+WebKit 120/120 (+4 pruebas de consentimiento); Firefox local sigue sin arrancar (40 fallos de lanzamiento), Firefox en Linux/Docker 80/80 como diagnóstico. Correcciones a afirmaciones previas: el README de evidencia de la ronda 2 era erróneo respecto a `.gitignore` (N12), y la recomendación `--omit=optional` y la excepción de 14 paquetes LGPL quedan retiradas.
+
 Fecha: 2026-11-06 (America/Monterrey). Rama local `feat/lss-web-v10-hardening-20261106`. Sin push, merge ni despliegue. Commit de código evaluado: `a780b282b0005969f80b93fa3b476f22ea33d4c6` (padre `ef81e9d`). El commit que añade esta carpeta de evidencia es el siguiente en la rama (un commit no puede contener su propio hash; se informa fuera de este archivo).
 
 ## 1. Veredicto

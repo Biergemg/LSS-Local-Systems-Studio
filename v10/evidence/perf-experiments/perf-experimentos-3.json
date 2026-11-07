@@ -1,0 +1,127 @@
+{
+  "nota": "Experimentos diagnósticos de una variable por vez; laboratorio; NO es evidencia de QA.",
+  "generatedAt": "2026-11-07T06:19:13.545Z",
+  "N": 5,
+  "rows": [
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/",
+      "i": 0,
+      "lcp": 6271,
+      "fcp": 3699,
+      "tbt": 1290,
+      "cls": 0,
+      "bench": 682.5,
+      "lcpEl": "body.min-h-full > div.privacy-consent > div > p",
+      "warn": 0
+    },
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/",
+      "i": 1,
+      "lcp": 4881,
+      "fcp": 2727,
+      "tbt": 1052,
+      "cls": 0,
+      "bench": 1182,
+      "lcpEl": "body.min-h-full > div.privacy-consent > div > p",
+      "warn": 0
+    },
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/",
+      "i": 2,
+      "lcp": 5153,
+      "fcp": 2899,
+      "tbt": 1019,
+      "cls": 0,
+      "bench": 1227.5,
+      "lcpEl": "body.min-h-full > div.privacy-consent > div > p",
+      "warn": 0
+    },
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/",
+      "i": 3,
+      "lcp": 4787,
+      "fcp": 2717,
+      "tbt": 968,
+      "cls": 0,
+      "bench": 1252,
+      "lcpEl": "body.min-h-full > div.privacy-consent > div > p",
+      "warn": 0
+    },
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/",
+      "i": 4,
+      "lcp": 5095,
+      "fcp": 2791,
+      "tbt": 1219,
+      "cls": 0,
+      "bench": 982.5,
+      "lcpEl": "body.min-h-full > div.privacy-consent > div > p",
+      "warn": 0
+    },
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/servicios/presencia-digital",
+      "i": 0,
+      "lcp": 2319,
+      "fcp": 2319,
+      "tbt": 779,
+      "cls": 0,
+      "bench": 1083,
+      "lcpEl": "main#contenido > section.section > div.container > p.lede",
+      "warn": 0
+    },
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/servicios/presencia-digital",
+      "i": 1,
+      "lcp": 2284,
+      "fcp": 2284,
+      "tbt": 724,
+      "cls": 0,
+      "bench": 1245.5,
+      "lcpEl": "main#contenido > section.section > div.container > p.lede",
+      "warn": 0
+    },
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/servicios/presencia-digital",
+      "i": 2,
+      "lcp": 2180,
+      "fcp": 2180,
+      "tbt": 672,
+      "cls": 0,
+      "bench": 1233,
+      "lcpEl": "main#contenido > section.section > div.container > p.lede",
+      "warn": 0
+    },
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/servicios/presencia-digital",
+      "i": 3,
+      "lcp": 2246,
+      "fcp": 2246,
+      "tbt": 627,
+      "cls": 0,
+      "bench": 1278.5,
+      "lcpEl": "main#contenido > section.section > div.container > p.lede",
+      "warn": 0
+    },
+    {
+      "variant": "J_devtools_aplicado (CPUx4, red lenta)",
+      "url": "/servicios/presencia-digital",
+      "i": 4,
+      "lcp": 2244,
+      "fcp": 2244,
+      "tbt": 734,
+      "cls": 0,
+      "bench": 1212.5,
+      "lcpEl": "main#contenido > section.section > div.container > p.lede",
+      "warn": 0
+    }
+  ]
+}

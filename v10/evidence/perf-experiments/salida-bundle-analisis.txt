@@ -1,0 +1,18 @@
+clientComponents 5
+0v9c2uadhpd-i.js raw 226355 gz 70728 react-dom,hydrateRoot,AppRouter,__next_f,prefetch
+03~yq9q893hmn.js raw 112594 gz 39627 
+0vxi98ewbbk5w.js raw 145324 gz 38975 IntersectionObserver,next-router,AppRouter,prefetch
+0d3shmwh5_nmn.js raw 54646 gz 12875 useRouter,prefetch
+0dgq26a5_oy.a.js raw 50702 gz 10559 useRouter,AppRouter
+0yu3k-pmkudgf.js raw 22865 gz 7644 prefetch
+06d4t2lejd7im.js raw 14744 gz 5933 IntersectionObserver,AppRouter,prefetch
+0m7e~oyvhves..js raw 12466 gz 4665 lss-tracking-consent,gtag,fbq
+turbopack-0jvbszkb2d2ff.js raw 10580 gz 4145 
+06evf_9bmjap_.js raw 6101 gz 2630 AppRouter,prefetch
+0ka051yepewro.js raw 5828 gz 2504 AppRouter,prefetch
+01xlw8hd842-c.js raw 3377 gz 1452 
+components/sections/Nav.tsx (3329 B)
+components/ui/HeroTitle.tsx (4444 B)
+components/ui/PrivacyPreferencesButton.tsx (338 B)
+components/ui/TrackingConsent.tsx (7658 B)
+components/ui/WhatsAppFloat.tsx (2406 B)

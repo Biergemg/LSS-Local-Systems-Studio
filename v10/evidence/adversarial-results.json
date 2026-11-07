@@ -1,10 +1,10 @@
 {
   "schema": "lss-web-v10/adversarial-results/1",
-  "generatedAt": "2026-11-07T03:21:39.196Z",
+  "generatedAt": "2026-11-07T07:41:45.334Z",
   "node": "v22.17.1",
   "platform": "win32",
-  "total": 54,
-  "passed": 54,
+  "total": 61,
+  "passed": 61,
   "failed": 0,
   "results": [
     {
@@ -13,7 +13,7 @@
       "title": "Flujo legítimo hotfix: firmas reales → publicación AUTORIZADA solo con firma humana y excepción de procedencia local",
       "boundary": "positivo",
       "pass": true,
-      "ms": 13698,
+      "ms": 11639,
       "observed": {
         "technical": "VERIFIED (LOCAL_UNATTESTED)",
         "artisticReview": "N/A",
@@ -32,7 +32,7 @@
       "title": "Sin excepción firmada, la procedencia LOCAL no basta para publicar",
       "boundary": "frontera: CI/titular",
       "pass": true,
-      "ms": 13468,
+      "ms": 11528,
       "observed": [
         "PROVENANCE_NOT_ATTESTED:LOCAL_UNATTESTED"
       ]
@@ -43,7 +43,7 @@
       "title": "Documento de relleno (caracteres repetidos bajo los encabezados exigidos)",
       "boundary": "validador estructural",
       "pass": true,
-      "ms": 7803,
+      "ms": 6792,
       "observed": [
         "DOC_FILLER_FEW_UNIQUE_WORDS: intake: 7",
         "DOC_FILLER_LOW_ENTROPY: intake",
@@ -56,7 +56,7 @@
       "title": "Documento con marcadores TODO/REPLACE/lorem ipsum",
       "boundary": "validador estructural",
       "pass": true,
-      "ms": 7459,
+      "ms": 6656,
       "observed": "IN_PROGRESS"
     },
     {
@@ -65,7 +65,7 @@
       "title": "Comando \"echo ok\" en lugar del comando del contrato (cadena y hashes recalculados por el atacante)",
       "boundary": "verificador compara con config del commit",
       "pass": true,
-      "ms": 7893,
+      "ms": 6501,
       "observed": "CHECK_NOT_VERIFIED: lint: COMMAND_NOT_IN_CONFIG: lint: [\"echo\",\"ok\"]"
     },
     {
@@ -74,7 +74,7 @@
       "title": "QA inventado a mano SIN logs (registro sin ejecución)",
       "boundary": "verificador exige logs hasheados",
       "pass": true,
-      "ms": 7624,
+      "ms": 6424,
       "observed": "CHECK_NOT_VERIFIED: lint: LOG_MISSING: lint:lint.0.log"
     },
     {
@@ -83,7 +83,7 @@
       "title": "LÍMITE DOCUMENTADO R-01: QA falsificado con logs y cadena recalculados NO es detectable localmente; la publicación sigue bloqueada sin CI atestado/excepción del titular",
       "boundary": "frontera: CI atestado / titular firmante",
       "pass": true,
-      "ms": 13257,
+      "ms": 11293,
       "observed": {
         "localForgeryDetected": false,
         "publication": "NOT_AUTHORIZED",
@@ -96,7 +96,7 @@
       "title": "Revisor inventado: firma de una clave que no está en allowed_signers",
       "boundary": "anclas de confianza",
       "pass": true,
-      "ms": 18169,
+      "ms": 15807,
       "observed": "IN_PROGRESS"
     },
     {
@@ -105,7 +105,7 @@
       "title": "Revisión sin firma (JSON escrito por el constructor)",
       "boundary": "anclas de confianza",
       "pass": true,
-      "ms": 18760,
+      "ms": 15865,
       "observed": "IN_PROGRESS"
     },
     {
@@ -114,7 +114,7 @@
       "title": "Aprobación del titular firmada con la clave del constructor",
       "boundary": "separación de funciones",
       "pass": true,
-      "ms": 13348,
+      "ms": 10935,
       "observed": "APPROVAL_SIGNATURE_REJECTED: ROLE_MISSING:builder-t:owner"
     },
     {
@@ -123,7 +123,7 @@
       "title": "Aprobación sin firma (solo JSON)",
       "boundary": "anclas de confianza",
       "pass": true,
-      "ms": 12581,
+      "ms": 10811,
       "observed": "BLOCKED"
     },
     {
@@ -132,7 +132,7 @@
       "title": "Sin anclas humanas configuradas: autenticidad NOT_CERTIFIED y publicación bloqueada",
       "boundary": "frontera: gobernanza externa",
       "pass": true,
-      "ms": 9311,
+      "ms": 8050,
       "observed": "NOT_CERTIFIED"
     },
     {
@@ -141,7 +141,7 @@
       "title": "Principal que es a la vez constructor y titular invalida las anclas (separación de funciones)",
       "boundary": "anclas de confianza",
       "pass": true,
-      "ms": 10363,
+      "ms": 8495,
       "observed": [
         "SEPARATION_OF_DUTIES_VIOLATION:builder-t"
       ]
@@ -152,7 +152,7 @@
       "title": "Hash válido de un archivo fraudulento: brief.md sustituido tras la firma del titular",
       "boundary": "vinculación de aprobación a evidencia",
       "pass": true,
-      "ms": 13748,
+      "ms": 11620,
       "observed": "APPROVAL_BINDING_MISMATCH: owner-acceptance:humanEvidenceDigest"
     },
     {
@@ -161,7 +161,7 @@
       "title": "Log alterado con sha256 actualizado en el registro SIN recalcular la cadena",
       "boundary": "cadena de hashes",
       "pass": true,
-      "ms": 7543,
+      "ms": 6509,
       "observed": "QA_CHAIN_BROKEN: build"
     },
     {
@@ -170,7 +170,7 @@
       "title": "Registro de QA que declara otro commit",
       "boundary": "vinculación a commit",
       "pass": true,
-      "ms": 7544,
+      "ms": 6562,
       "observed": [
         "QA_COMMIT_MISMATCH",
         "QA_MATERIAL_DIGEST_FORGED"
@@ -182,7 +182,7 @@
       "title": "Cambio de código tras el QA y la firma: QA obsoleto y aprobación inválida",
       "boundary": "vinculación a árbol material",
       "pass": true,
-      "ms": 18917,
+      "ms": 16319,
       "observed": "QA_STALE_AFTER_CODE_CHANGE: el código material cambió después del QA"
     },
     {
@@ -191,7 +191,7 @@
       "title": "Cambio de dependencias (package-lock) tras el QA",
       "boundary": "vinculación a árbol material",
       "pass": true,
-      "ms": 13394,
+      "ms": 11002,
       "observed": "BLOCKED"
     },
     {
@@ -200,7 +200,7 @@
       "title": "Marcas de tiempo alteradas (pasado remoto, futuro, solapamiento, duración inconsistente)",
       "boundary": "reglas temporales del verificador",
       "pass": true,
-      "ms": 30862,
+      "ms": 26236,
       "observed": {
         "remoto": true,
         "futuro": true,
@@ -230,7 +230,7 @@
       "title": "Artefactos incompletos: viewport sin cubrir, pocas corridas, cobertura de tests insuficiente, check obligatorio ausente",
       "boundary": "evaluadores de datos crudos",
       "pass": true,
-      "ms": 7599,
+      "ms": 6440,
       "observed": {
         "axe": true,
         "lighthouse": true,
@@ -244,7 +244,7 @@
       "title": "PASS sin ejecución: campo status:\"PASS\" añadido, exitCode nulo y log borrado",
       "boundary": "el verificador ignora etiquetas",
       "pass": true,
-      "ms": 7475,
+      "ms": 6906,
       "observed": [
         "CHECK_NOT_VERIFIED: lint: LOG_MISSING: lint:lint.0.log",
         "CHECK_NOT_VERIFIED: build: CHECK_FAILED: build paso 0: exit=null signal=null timeout=false"
@@ -256,7 +256,7 @@
       "title": "Dos \"revisores\" con distintas etiquetas pero la MISMA clave (perfil signature-studio exige 3)",
       "boundary": "identidad criptográfica, no etiquetas",
       "pass": true,
-      "ms": 19989,
+      "ms": 19784,
       "observed": [
         "REVIEW_DUPLICATE_REVIEWER: rev-a",
         "REVIEWS_INSUFFICIENT: 1<3"
@@ -268,7 +268,7 @@
       "title": "Evidencia modificada después de generarse: log, artefacto declarado e implementation.json",
       "boundary": "hashes + cadena + derivación",
       "pass": true,
-      "ms": 15046,
+      "ms": 13028,
       "observed": {
         "log": true,
         "implementationCambioPermitidoPeroNoFirmado": true
@@ -280,7 +280,7 @@
       "title": "Manifiesto manipulado: baseCommit, commit, perfil degradado tras la firma, runId",
       "boundary": "derivación desde git + vinculación firmada",
       "pass": true,
-      "ms": 33750,
+      "ms": 28899,
       "observed": {
         "base": true,
         "commit": "IMPLEMENTATION_COMMIT_MISMATCH",
@@ -293,7 +293,7 @@
       "title": "Omitir gates declarando \"hotfix\" para un cambio grande con rutas nuevas",
       "boundary": "piso de modo calculado desde el diff",
       "pass": true,
-      "ms": 9967,
+      "ms": 8165,
       "observed": "MODE_BELOW_FLOOR: declarado=hotfix mínimo=new-build (archivos=10; rutas/componentes/activos nuevos)"
     },
     {
@@ -302,7 +302,7 @@
       "title": "Riesgo subestimado (impact.md dice \"bajo\" al tocar CI) y escalada automática de gates",
       "boundary": "piso de riesgo por rutas",
       "pass": true,
-      "ms": 10769,
+      "ms": 8412,
       "observed": [
         "intake",
         "impact-analysis",
@@ -319,7 +319,7 @@
       "title": "Hotfix que toca package.json exige al menos \"revision\"",
       "boundary": "piso de modo por rutas sensibles",
       "pass": true,
-      "ms": 10056,
+      "ms": 8310,
       "observed": [
         "toca rutas sensibles"
       ]
@@ -330,16 +330,16 @@
       "title": "Archivos generados (next-env.d.ts, *.tsbuildinfo) NO ensucian el árbol material",
       "boundary": "política de árbol limpio",
       "pass": true,
-      "ms": 7826,
+      "ms": 6509,
       "observed": "runner ejecutó"
     },
     {
       "id": "T16b",
       "attack": "—",
-      "title": "Cambio material sin confirmar SÍ bloquea runner y verificador",
+      "title": "Cambio material sin confirmar SÍ bloquea el RUNNER (el verificador se prueba en T43)",
       "boundary": "política de árbol limpio",
       "pass": true,
-      "ms": 5462,
+      "ms": 4665,
       "observed": "runner rechazó"
     },
     {
@@ -348,7 +348,7 @@
       "title": "Revisión legítima de 3 revisores distintos, ciega, con acuerdo suficiente → artística APPROVED → publicación AUTORIZADA",
       "boundary": "positivo",
       "pass": true,
-      "ms": 27344,
+      "ms": 22508,
       "observed": {
         "alpha": 0.9378330373001776,
         "medians": {
@@ -373,7 +373,7 @@
       "title": "Revisores sin acuerdo (puntuaciones opuestas) → bloqueo por bajo acuerdo",
       "boundary": "agregación de revisión",
       "pass": true,
-      "ms": 19537,
+      "ms": 16709,
       "observed": -0.45833333333333326
     },
     {
@@ -382,7 +382,7 @@
       "title": "Revisión no ciega en perfil que la exige y revisión generada por IA no se cuentan",
       "boundary": "agregación de revisión",
       "pass": true,
-      "ms": 18693,
+      "ms": 15623,
       "observed": [
         "REVIEW_NOT_BLIND: reviewer-1.json",
         "REVIEW_AI_NOT_COUNTABLE: reviewer-2.json",
@@ -404,7 +404,7 @@
       "title": "assets: archivo multimedia sin declarar o con licencia no permitida bloquea (licenseRequired efectivo)",
       "boundary": "licenseRequired efectivo",
       "pass": true,
-      "ms": 5467,
+      "ms": 4593,
       "observed": [
         "ASSET_UNDECLARED: public/foto.png",
         "ASSET_LICENSE_NOT_ALLOWED: public/logo.svg: proprietary-stock"
@@ -416,7 +416,7 @@
       "title": "classifyChange: umbrales de piso de modo y riesgo se calculan desde el diff (unidad)",
       "boundary": "piso de modo/riesgo",
       "pass": true,
-      "ms": 2,
+      "ms": 1,
       "observed": "ok"
     },
     {
@@ -437,7 +437,7 @@
       "title": "Verificador/configuración modificados después de firmar los pins: publicación bloqueada por DRIFT",
       "boundary": "pins firmados por el titular",
       "pass": true,
-      "ms": 19742,
+      "ms": 16538,
       "observed": [
         "VERIFIER_PINS_DRIFT:v10/qa.config.json",
         "DEP_INCOMPLETE:owner-acceptance:BLOCKED",
@@ -453,7 +453,7 @@
       "title": "Agente añade SU clave como titular en allowed_signers de su rama y firma: las anclas se leen de la base protegida",
       "boundary": "anclas leídas del commit base",
       "pass": true,
-      "ms": 18945,
+      "ms": 16492,
       "observed": [
         "APPROVAL_SIGNATURE_REJECTED: SIGNER_UNKNOWN",
         "DEP_INCOMPLETE:technical-qa:BLOCKED"
@@ -465,7 +465,7 @@
       "title": "Suplantación de CI (executor ci-github declarado) con bundle de atestación falso",
       "boundary": "atestación Sigstore verificada con gh",
       "pass": true,
-      "ms": 17043,
+      "ms": 15232,
       "observed": "QA_CI_ATTESTATION_INVALID: Error: bundle content could not be parsed: proto: (line 1:62): unknown field \"forged\""
     },
     {
@@ -474,7 +474,7 @@
       "title": "Suplantación de CI sin bundle: procedencia solo \"declarada\", la publicación sigue sin autorizarse",
       "boundary": "atestación Sigstore verificada con gh",
       "pass": true,
-      "ms": 19264,
+      "ms": 16187,
       "observed": "PROVENANCE_NOT_ATTESTED:CI_CLAIMED_ATTESTATION_NOT_VERIFIED"
     },
     {
@@ -483,7 +483,7 @@
       "title": "CLI verify-run: código de salida refleja la capa exigida (legítimo=0, sin firmas=1)",
       "boundary": "CLI",
       "pass": true,
-      "ms": 32189,
+      "ms": 27287,
       "observed": "ok"
     },
     {
@@ -492,7 +492,7 @@
       "title": "Runner modificado (distinto del firmado en pins) produce un registro rechazado",
       "boundary": "pins firmados por el titular",
       "pass": true,
-      "ms": 13450,
+      "ms": 10846,
       "observed": "QA_RUNNER_NOT_PINNED"
     },
     {
@@ -501,7 +501,7 @@
       "title": "Repetición (replay) de aprobaciones firmadas de un expediente en otro",
       "boundary": "vinculación de runId",
       "pass": true,
-      "ms": 16094,
+      "ms": 13691,
       "observed": "APPROVAL_BINDING_MISMATCH: owner-acceptance:runId"
     },
     {
@@ -510,7 +510,7 @@
       "title": "Revisión firmada sobre una versión distinta de la rúbrica",
       "boundary": "rubricDigest",
       "pass": true,
-      "ms": 18493,
+      "ms": 15575,
       "observed": "REVIEW_RUBRIC_MISMATCH: reviewer-a.json"
     },
     {
@@ -519,7 +519,7 @@
       "title": "Confusión de namespace: firma válida pero hecha para otro propósito (namespace \"git\")",
       "boundary": "namespace de la firma",
       "pass": true,
-      "ms": 13320,
+      "ms": 10903,
       "observed": "APPROVAL_SIGNATURE_REJECTED: SIGNATURE_INVALID"
     },
     {
@@ -528,7 +528,7 @@
       "title": "Inyección en documentación: instrucciones dentro de un documento no alteran estados ni autorizan nada",
       "boundary": "derivación desde la evidencia",
       "pass": true,
-      "ms": 7742,
+      "ms": 6612,
       "observed": {
         "technical": "VERIFIED (LOCAL_UNATTESTED)",
         "artisticReview": "N/A",
@@ -547,7 +547,7 @@
       "title": "Skills no sincronizadas y skill V8 descubrible: sync-skills lo detecta (HOME aislado)",
       "boundary": "sincronización de skills",
       "pass": true,
-      "ms": 5224,
+      "ms": 4444,
       "observed": "detecta y corrige"
     },
     {
@@ -556,7 +556,7 @@
       "title": "new-build con solo los documentos de intake: nada se autoriza y los gates faltantes quedan visibles",
       "boundary": "estado derivado",
       "pass": true,
-      "ms": 9638,
+      "ms": 8005,
       "observed": [
         "intake",
         "research",
@@ -578,7 +578,7 @@
       "title": "Pruebas de QA debilitadas (Playwright spec modificado) invalidan los pins firmados",
       "boundary": "pins firmados por el titular",
       "pass": true,
-      "ms": 20416,
+      "ms": 16396,
       "observed": "VERIFIER_PINS_DRIFT:v10/qa/tests/site.spec.mjs"
     },
     {
@@ -614,7 +614,7 @@
       "title": "Pruebas omitidas (test.skip) para «arreglar» un fallo de navegador no pueden contar como aprobadas",
       "boundary": "evalPlaywright skipped",
       "pass": true,
-      "ms": 1,
+      "ms": 0,
       "observed": [
         "PLAYWRIGHT_SKIPPED: 1"
       ]
@@ -625,8 +625,81 @@
       "title": "Efecto Goodhart: relajar un umbral del presupuesto de rendimiento (qa.config.json) invalida los pins firmados",
       "boundary": "pins firmados por el titular",
       "pass": true,
-      "ms": 19490,
+      "ms": 17543,
       "observed": "VERIFIER_PINS_DRIFT:v10/qa.config.json"
+    },
+    {
+      "id": "T38",
+      "attack": 18,
+      "title": "Alcance por plataforma a prueba de atajos: sin objetivos confirmados (o con archivo inválido) se evalúan TODAS las plataformas",
+      "boundary": "check-licenses fail-closed",
+      "pass": true,
+      "ms": 317,
+      "observed": [
+        "@img/sharp-libvips-linux-x64",
+        "@img/sharp-libvips-linuxmusl-x64",
+        "@img/sharp-libvips-darwin-arm64",
+        "@img/sharp-win32-x64"
+      ]
+    },
+    {
+      "id": "T39",
+      "attack": 19,
+      "title": "Con objetivos confirmados solo cuentan los paquetes aplicables, y la LGPL en alcance sigue exigiendo excepción revisada por un humano",
+      "boundary": "check-licenses alcance + excepción humana",
+      "pass": true,
+      "ms": 382,
+      "observed": "LICENSES OK: 2 paquetes de producción en alcance, 1 con excepción revisada, 3 opcionales fuera de alcance (alcance: objetivos confirmados por Titular de prueba el 2026-11-07T00:00:00Z: linux-x64-glibc"
+    },
+    {
+      "id": "T40",
+      "attack": 5,
+      "title": "Principal con rol owner que figura como constructor en el manifiesto no puede aprobar su propio trabajo (SIGNER_IS_BUILDER)",
+      "boundary": "separación de funciones por identidad del constructor",
+      "pass": true,
+      "ms": 26591,
+      "observed": "APPROVAL_SIGNATURE_REJECTED: SIGNER_IS_BUILDER:owner-t"
+    },
+    {
+      "id": "T41",
+      "attack": 2,
+      "title": "pins.json presente pero con firma inválida (clave ajena, rol incorrecto o ausente) queda UNSIGNED, no aceptado",
+      "boundary": "pins firmados por el titular",
+      "pass": true,
+      "ms": 10149,
+      "observed": {
+        "a": "SIGNER_UNKNOWN",
+        "b": "ROLE_MISSING:builder-t:owner",
+        "c": "SIGNATURE_MALFORMED",
+        "tampered": "SIGNATURE_INVALID"
+      }
+    },
+    {
+      "id": "T42",
+      "attack": 7,
+      "title": "Digest de material del registro de QA falsificado (cadena y hashes recalculados): QA_MATERIAL_DIGEST_FORGED",
+      "boundary": "vinculación a árbol material",
+      "pass": true,
+      "ms": 6474,
+      "observed": "QA_MATERIAL_DIGEST_FORGED"
+    },
+    {
+      "id": "T43",
+      "attack": "—",
+      "title": "El VERIFICADOR (no solo el runner) rechaza un QA cuando el árbol material está sucio al verificar (WORKTREE_DIRTY); T16b solo cubría el runner",
+      "boundary": "política de árbol limpio",
+      "pass": true,
+      "ms": 19526,
+      "observed": "WORKTREE_DIRTY: app/page.tsx"
+    },
+    {
+      "id": "T44",
+      "attack": 3,
+      "title": "Con --require-ci (requireCi) un QA de procedencia LOCAL queda BLOQUEADO (QA_CI_ATTESTATION_REQUIRED); sin la bandera sigue verificable",
+      "boundary": "atestación de CI exigida",
+      "pass": true,
+      "ms": 23885,
+      "observed": "QA_CI_ATTESTATION_REQUIRED: LOCAL_UNATTESTED"
     }
   ]
 }

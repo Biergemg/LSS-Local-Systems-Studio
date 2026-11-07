@@ -1,0 +1,5 @@
+{
+  "summary": "Segunda ronda de remediación de V10 tras el QA real: página 404 con regreso, eliminación del reflow forzado en HeroTitle, clasificación de errores de infraestructura frente a sitio, axe incomplete como pendiente humano, pruebas adversariales T34-T37 y análisis LGPL de sharp. Umbrales de rendimiento sin cambios.",
+  "baseCommit": "cfe17ac9b9dad6d7d9c24419630ee82f1eefbaa1",
+  "commit": "a780b282b0005969f80b93fa3b476f22ea33d4c6"
+}
