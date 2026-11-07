@@ -108,9 +108,9 @@ export function verifyQa({ root, runDir, manifest, mode, now = Date.now(), allow
     if (rc.dirtyAfter?.length) CF.err('CHECK_MUTATED_TREE', rc.dirtyAfter.slice(0, 3).join(','));
     if (c.kind === 'exit' || c.kind === 'playwright' || c.kind === 'axe' || c.kind === 'lighthouse') evalExit(rc, c, qaDir, CF);
     for (const a of c.artifactFiles || []) readArtifact(qaDir, rc, a, CF, c.id);
-    if (CF.ok && c.kind === 'playwright') {
-      const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id);
-      if (buf) { const d = evalPlaywright(buf, c, CF); for (const [id, errs] of Object.entries(d)) perCheck[id] = errs; }
+    if (c.kind === 'playwright') { // se evalúa aunque Playwright haya salido con error: los fallos se atribuyen por etiqueta desde el JSON crudo
+      const PF = new Findings(); const buf = readArtifact(qaDir, rc, c.artifactFiles[0], PF, c.id);
+      if (buf) { const d = evalPlaywright(buf, c, PF); for (const [id, errs] of Object.entries(d)) perCheck[id] = errs; CF.errors.push(...PF.errors.filter((e) => !CF.errors.includes(e))); }
     }
     if (CF.ok && c.kind === 'axe') { const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id); if (buf) evalAxe(buf, c.axe, CF); }
     if (CF.ok && c.kind === 'lighthouse') { const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id); if (buf) metrics = { ...metrics, ...evalLighthouse(buf, c.lighthouse, CF) }; }

@@ -8,7 +8,7 @@
     { "id": "build", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npm", "run", "build"]], "cwd": ".", "timeoutMs": 600000, "minDurationMs": 5000, "mustMatch": ["Compiled successfully", "Generating static pages"], "mustNotMatch": ["Failed to compile"] },
     { "id": "links", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["node", "v10/qa/scripts/check-links.mjs"]], "cwd": ".", "timeoutMs": 120000, "minDurationMs": 20, "mustMatch": ["LINKS OK"] },
     { "id": "licenses", "kind": "exit", "requiredIn": ["revision", "new-build"], "steps": [["node", "v10/qa/scripts/check-licenses.mjs"]], "cwd": ".", "timeoutMs": 120000, "minDurationMs": 20, "mustMatch": ["LICENSES OK"] },
-    { "id": "e2e", "kind": "playwright", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npx", "--no-install", "playwright", "test", "-c", "v10/qa/playwright.config.mjs"]], "cwd": ".", "env": { "PLAYWRIGHT_JSON_OUTPUT_FILE": "{{out}}/e2e.json" }, "artifactFiles": ["e2e.json"], "timeoutMs": 1500000, "minDurationMs": 3000,
+    { "id": "e2e", "kind": "playwright", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npx", "--no-install", "playwright", "test", "-c", "playwright.config.mjs"]], "cwd": "v10/qa", "env": { "PLAYWRIGHT_JSON_OUTPUT_FILE": "{{out}}/e2e.json" }, "artifactFiles": ["e2e.json"], "timeoutMs": 1500000, "minDurationMs": 3000,
       "provides": [
         { "id": "browser", "tag": "browser", "projects": ["chromium-390", "chromium-1440"], "minPerProject": 4, "requiredIn": ["hotfix", "revision", "new-build"] },
         { "id": "cross-browser", "tag": "browser", "projects": ["firefox-1440", "webkit-390"], "minPerProject": 4, "requiredIn": ["revision", "new-build"] },
