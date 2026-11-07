@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     // los .cjs de v10/evidence/perf-experiments rompian `npm run lint`. El codigo de v10/lib, v10/scripts, v10/tests y v10/qa SIGUE linteado.
     "v10/evidence/**",
     "v10/runs/**",
+    // Motor Visor autoalojado (three.js r128 + engine.js portado, ver tools/visor): codigo de terceros o generado; no se lintea.
+    "public/visor/**",
   ]),
 ]);
 
