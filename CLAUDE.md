@@ -2,14 +2,13 @@
 
 @AGENTS.md
 
-Este proyecto usa una sola skill de producción: `lss-web-v10`, en `.claude/skills/lss-web-v10/SKILL.md`.
-Para tareas de diseño, construcción, revisión, animación, conversión, SEO, accesibilidad y despliegue web, abrir su SKILL.md y el contrato `v10/contract.json` antes de proponer cambios.
+Este proyecto usa una sola skill de producción: `lss-web-v10` (`.claude/skills/lss-web-v10/SKILL.md`, copia de `v10/skill/SKILL.md`).
+Para diseño, construcción, revisión, animación, conversión, SEO, accesibilidad y despliegue web, abre su SKILL.md y `v10/contract.json` antes de proponer cambios. Carga solo los módulos de `v10/references/` que correspondan al gate.
 
-El sistema distingue `research`, `new-build`, `revision`, `hotfix`. V10 decide los módulos; no encadenar skills heredadas.
-Las herramientas pueden ayudar, pero nunca sustituyen concepto, evidencia o juicio humano.
-El agente no declara aprobación estética independiente a partir de su propia evaluación.
+Modos: `research`, `new-build`, `revision`, `hotfix` (mínimos calculados del diff). Perfiles: Premium Comercial, Signature Studio, Cinematic Flagship (`v10/playbooks/`).
+Las herramientas ayudan, pero nunca sustituyen concepto, evidencia ni juicio humano. El agente no declara aprobación estética independiente a partir de su propia evaluación y no firma nada.
 
-Stack existente (verificar antes de modificar): Next.js 16.2.4, React 19.2.4, TypeScript y Tailwind v4.
-Comandos: `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm run v10:check`, `npm run v10:test`.
-La matriz de gate y los perfiles comerciales, signature y cinematic están en `v10/`.
-La producción y publicación requieren autorización explícita. Cualquier métrica ausente queda N/D, jamás PASS.
+Stack existente (verificar antes de modificar): Next.js 16.2.4, React 19.2.4, TypeScript 5.9 y Tailwind v4.
+Comandos del sitio: `npm run lint`, `npx next typegen && npx tsc --noEmit`, `npm run build`.
+Comandos V10: `npm run v10:check`, `npm run v10:adversarial`, `node v10/scripts/init-run.mjs`, `node v10/scripts/run-qa.mjs`, `node v10/scripts/verify-run.mjs`.
+Publicar exige autorización explícita del titular. Cualquier métrica ausente queda `N/D`, jamás PASS.

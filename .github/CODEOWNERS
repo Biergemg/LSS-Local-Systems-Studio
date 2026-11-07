@@ -1,0 +1,9 @@
+# Gobernanza de LSS WEB V10: los cambios al verificador, a la confianza, al CI y a los contratos de agentes requieren revisión del titular.
+# AVISO: este archivo solo surte efecto si en GitHub está activa la regla de branch protection
+# "Require review from Code Owners" sobre `main` (configuración remota que debe activar el titular; V10 no la modifica ni la da por activa).
+/v10/ @Biergemg
+/.github/ @Biergemg
+/AGENTS.md @Biergemg
+/CLAUDE.md @Biergemg
+/package.json @Biergemg
+/package-lock.json @Biergemg

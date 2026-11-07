@@ -1,0 +1,26 @@
+{
+  "schema": "lss-web-v10/qa-config/1",
+  "maxAgeHours": 72,
+  "notes": "Fuente única de comandos de QA. El verificador compara cada paso ejecutado contra ESTE archivo tal como existe en el commit examinado. Umbrales: LCP ≤2500 ms, CLS ≤0,1 (web.dev, Core Web Vitals 'good', percentil 75; aquí se aplican a laboratorio como PROXY, no como CWV de campo). TBT ≤200 ms es proxy de laboratorio de INP (INP ≤200 ms solo se mide en campo/interacción real). Presupuestos de bytes: política de regresión calibrada sobre la medición base del sitio, no un estándar externo.",
+  "checks": [
+    { "id": "lint", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npm", "run", "lint"]], "cwd": ".", "timeoutMs": 300000, "minDurationMs": 1500 },
+    { "id": "typecheck", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npx", "--no-install", "next", "typegen"], ["npx", "--no-install", "tsc", "--noEmit", "--incremental", "false"]], "cwd": ".", "timeoutMs": 300000, "minDurationMs": 2000 },
+    { "id": "build", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npm", "run", "build"]], "cwd": ".", "timeoutMs": 600000, "minDurationMs": 5000, "mustMatch": ["Compiled successfully", "Generating static pages"], "mustNotMatch": ["Failed to compile"] },
+    { "id": "links", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["node", "v10/qa/scripts/check-links.mjs"]], "cwd": ".", "timeoutMs": 120000, "minDurationMs": 20, "mustMatch": ["LINKS OK"] },
+    { "id": "licenses", "kind": "exit", "requiredIn": ["revision", "new-build"], "steps": [["node", "v10/qa/scripts/check-licenses.mjs"]], "cwd": ".", "timeoutMs": 120000, "minDurationMs": 20, "mustMatch": ["LICENSES OK"] },
+    { "id": "e2e", "kind": "playwright", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npx", "--no-install", "playwright", "test", "-c", "v10/qa/playwright.config.mjs"]], "cwd": ".", "env": { "PLAYWRIGHT_JSON_OUTPUT_FILE": "{{out}}/e2e.json" }, "artifactFiles": ["e2e.json"], "timeoutMs": 1500000, "minDurationMs": 3000,
+      "provides": [
+        { "id": "browser", "tag": "browser", "projects": ["chromium-390", "chromium-1440"], "minPerProject": 4, "requiredIn": ["hotfix", "revision", "new-build"] },
+        { "id": "cross-browser", "tag": "browser", "projects": ["firefox-1440", "webkit-390"], "minPerProject": 4, "requiredIn": ["revision", "new-build"] },
+        { "id": "responsive", "tag": "responsive", "projects": ["chromium-320", "chromium-390", "chromium-768", "chromium-1440"], "minPerProject": 2, "requiredIn": ["revision", "new-build"] },
+        { "id": "keyboard", "tag": "keyboard", "projects": ["chromium-390", "chromium-1440"], "minPerProject": 2, "requiredIn": ["revision", "new-build"] },
+        { "id": "reduced-motion", "tag": "reduced-motion", "projects": ["chromium-1440"], "minPerProject": 2, "requiredIn": ["revision", "new-build"] },
+        { "id": "ctas-and-forms", "tag": "cta", "projects": ["chromium-390", "chromium-1440"], "minPerProject": 2, "requiredIn": ["revision", "new-build"] }
+      ] },
+    { "id": "accessibility", "kind": "axe", "requiredIn": ["revision", "new-build"], "steps": [["node", "v10/qa/scripts/run-axe.mjs", "--out", "{{out}}/axe.json"]], "cwd": ".", "artifactFiles": ["axe.json"], "timeoutMs": 600000, "minDurationMs": 2000,
+      "axe": { "urls": ["/", "/privacidad", "/terminos", "/servicios/presencia-digital"], "viewports": ["320", "1440"], "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"], "minPasses": 10 } },
+    { "id": "performance", "kind": "lighthouse", "requiredIn": ["revision", "new-build"], "steps": [["node", "v10/qa/scripts/run-lighthouse.mjs", "--out", "{{out}}/lighthouse.json"]], "cwd": ".", "artifactFiles": ["lighthouse.json"], "timeoutMs": 1200000, "minDurationMs": 5000,
+      "lighthouse": { "urls": ["/", "/servicios/presencia-digital"], "formFactors": ["mobile", "desktop"], "runs": 3,
+        "budgets": { "mobile": { "lcpMs": 2500, "cls": 0.1, "tbtMs": 200 }, "desktop": { "lcpMs": 2500, "cls": 0.1, "tbtMs": 200 } } } }
+  ]
+}

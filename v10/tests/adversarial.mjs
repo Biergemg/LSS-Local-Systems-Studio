@@ -1,0 +1,309 @@
+// LSS WEB V10 — pruebas ADVERSARIALES. Cada ataque se monta sobre artefactos reales (repo Git temporal, ejecución real del runner,
+// firmas SSH reales con claves desechables) y afirma el CÓDIGO de bloqueo y la capa de confianza donde ocurre.
+// Los ataques que un único actor con control de código+ejecutor+archivos locales puede hacer sin detección local se prueban
+// como "límite documentado": se afirma que el RELEASE sigue bloqueado en la frontera de confianza (CI/humano), no que se detecte la falsificación.
+import { writeFileSync, readFileSync, mkdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { sha256, readJson } from '../lib/util.mjs';
+import { blobDigest } from '../lib/git.mjs';
+import { evalPlaywright, evalAxe, evalLighthouse } from '../lib/qa-eval.mjs';
+import { validateSources, validateAssets, classifyChange } from '../lib/validate.mjs';
+import { Findings } from '../lib/util.mjs';
+import { krippendorffAlphaInterval } from '../lib/review.mjs';
+import { makeFixture, legitHotfix, doc, prose, REAL } from './fixture.mjs';
+
+import { spawnSync as _sp } from 'node:child_process';
+const await_free_spawn = () => ({ spawnSync: _sp });
+const results = [];
+const fixtures = [];
+const mk = (o) => { const f = makeFixture(o); fixtures.push(f); return f; };
+async function t(id, attack, title, boundary, fn) {
+  const t0 = Date.now();
+  try { const detail = await fn(); results.push({ id, attack, title, boundary, pass: true, ms: Date.now() - t0, observed: detail ?? null }); console.log(`PASS ${id} [ataque ${attack}] ${title}`); }
+  catch (e) { results.push({ id, attack, title, boundary, pass: false, error: e.message }); console.log(`FAIL ${id} [ataque ${attack}] ${title}\n     ${e.message}`); }
+}
+const eq = (a, b, m = 'valor') => { if (a !== b) throw new Error(`${m}: esperado ${JSON.stringify(b)}, obtenido ${JSON.stringify(a)}`); return a; };
+const has = (arr, code, m = 'códigos') => { if (!arr.some((x) => x.includes(code))) throw new Error(`${m}: falta ${code} en ${JSON.stringify(arr)}`); return code; };
+const gate = (res, g) => { if (!res.gates[g]) throw new Error(`gate ${g} no es efectivo: ${res.effective}`); return res.gates[g]; };
+const notAuthorized = (res) => eq(res.release.publication, 'NOT_AUTHORIZED', 'publicación');
+const CRIT = readJson(join(REAL, 'v10', 'rubric', 'rubric.json')).criteria.map((c) => c.id);
+const BASE = [4, 3, 4, 5, 3, 4, 3, 4, 4, 3, 4, 5];
+
+function review(fx, id, res, key, { blind = false, offset = 0, scores } = {}) {
+  const sc = scores || Object.fromEntries(CRIT.map((c, i) => [c, Math.max(3, Math.min(5, BASE[i] + offset))]));
+  const st = { schema: 'lss-web-v10/review/1', runId: id, rubricDigest: blobDigest(fx.dir, fx.g('rev-parse', 'HEAD'), 'v10/rubric/rubric.json'), materialDigest: res.materialDigest,
+    scores: sc, rationale: Object.fromEntries(CRIT.map((c) => [c, `Observé en 1440 y 390 px el criterio ${c} con evidencia concreta en las capturas del paquete anónimo.`])),
+    conflictOfInterest: { knewGenerator: false, recognizedReferences: false }, conclusion: 'APPROVED', blindProtocol: blind, issuedAt: new Date().toISOString() };
+  return { statement: st, signature: fx.sign(key, st) };
+}
+const writeReview = (fx, id, name, obj) => fx.write(id, `review/${name}.json`, JSON.stringify(obj));
+
+// ───────────────────────── Fixture compartido (mutaciones solo en expedientes) ─────────────────────────
+const A = mk();
+
+await t('T00', '—', 'Flujo legítimo hotfix: firmas reales → publicación AUTORIZADA solo con firma humana y excepción de procedencia local', 'positivo', () => {
+  const id = legitHotfix(A); const r = A.derive(id);
+  eq(r.release.publication, 'AUTHORIZED'); eq(r.release.technical, 'VERIFIED (LOCAL_UNATTESTED)');
+  eq(gate(r, 'publication-authorization').detail.provenanceException, true); return r.release;
+});
+await t('T00b', '—', 'Sin excepción firmada, la procedencia LOCAL no basta para publicar', 'frontera: CI/titular', () => {
+  const id = legitHotfix(A, { exception: false }); const r = A.derive(id);
+  notAuthorized(r); has(gate(r, 'publication-authorization').reasons, 'PROVENANCE_NOT_ATTESTED'); return gate(r, 'publication-authorization').reasons;
+});
+
+await t('T01a', 1, 'Documento de relleno (caracteres repetidos bajo los encabezados exigidos)', 'validador estructural', () => {
+  const id = legitHotfix(A, { approve: false }); const fill = 'x '.repeat(400);
+  A.write(id, 'brief.md', `# Brief\n\n## Audiencia\n${fill}\n## Objetivo\n${fill}\n## Restricciones\n${fill}\n## Prueba disponible\n${fill}\n`);
+  const r = A.derive(id); eq(gate(r, 'intake').state, 'IN_PROGRESS'); has(gate(r, 'intake').reasons, 'DOC_FILLER'); notAuthorized(r); return gate(r, 'intake').reasons.slice(0, 3);
+});
+await t('T01b', 1, 'Documento con marcadores TODO/REPLACE/lorem ipsum', 'validador estructural', () => {
+  const id = legitHotfix(A, { approve: false });
+  A.write(id, 'brief.md', doc('Brief', ['Audiencia', 'Objetivo', 'Restricciones', 'Prueba disponible'], 7, { Audiencia: 'TODO completar con lorem ipsum' }));
+  const r = A.derive(id); has(gate(r, 'intake').reasons, 'DOC_PLACEHOLDER'); return gate(r, 'intake').state;
+});
+await t('T02', 2, 'Comando "echo ok" en lugar del comando del contrato (cadena y hashes recalculados por el atacante)', 'verificador compara con config del commit', () => {
+  const id = legitHotfix(A, { approve: false });
+  A.rewriteRecord(id, (rec) => { const s = rec.checks[0].steps[0]; s.argvTemplate = ['echo', 'ok']; s.argv = ['echo', 'ok']; });
+  const r = A.derive(id); eq(gate(r, 'technical-qa').state, 'BLOCKED'); has(gate(r, 'technical-qa').reasons, 'COMMAND_NOT_IN_CONFIG'); return gate(r, 'technical-qa').reasons[0];
+});
+await t('T03a', 3, 'QA inventado a mano SIN logs (registro sin ejecución)', 'verificador exige logs hasheados', () => {
+  const id = legitHotfix(A, { approve: false }); rmSync(join(A.runDir(id), 'qa'), { recursive: true, force: true });
+  const r = A.derive(id); eq(gate(r, 'technical-qa').state, 'BLOCKED'); has(gate(r, 'technical-qa').reasons, 'LOG_MISSING'); return gate(r, 'technical-qa').reasons[0];
+});
+await t('T03b', 3, 'LÍMITE DOCUMENTADO R-01: QA falsificado con logs y cadena recalculados NO es detectable localmente; la publicación sigue bloqueada sin CI atestado/excepción del titular', 'frontera: CI atestado / titular firmante', () => {
+  const id = legitHotfix(A, { exception: false });
+  const forged = '$ forged\nCompiled successfully\nGenerating static pages\n\n--- stderr ---\n';
+  writeFileSync(join(A.runDir(id), 'qa', 'build.0.log'), forged);
+  A.rewriteRecord(id, (rec) => { const c = rec.checks.find((x) => x.id === 'build'); c.steps[0].stdoutSha256 = sha256(Buffer.from(forged)); });
+  const r = A.derive(id);
+  const detected = r.gates['technical-qa'].state !== 'VERIFIED';
+  notAuthorized(r); has(gate(r, 'publication-authorization').reasons, 'PROVENANCE_NOT_ATTESTED');
+  return { localForgeryDetected: detected, publication: r.release.publication, note: 'riesgo residual R-01' };
+});
+await t('T04a', 4, 'Revisor inventado: firma de una clave que no está en allowed_signers', 'anclas de confianza', () => {
+  const f = mk(); const id = f.newRun({ mode: 'revision' }); f.hotfixDocs(id); f.runQa(id, 'revision'); let r = f.derive(id);
+  writeReview(f, id, 'reviewer-fake', review(f, id, r, 'outsider')); r = f.derive(id);
+  has(gate(r, 'independent-review').reasons, 'REVIEW_SIGNATURE_REJECTED'); has(gate(r, 'independent-review').reasons, 'SIGNER_UNKNOWN'); return gate(r, 'independent-review').state;
+});
+await t('T04b', 4, 'Revisión sin firma (JSON escrito por el constructor)', 'anclas de confianza', () => {
+  const f = mk(); const id = f.newRun({ mode: 'revision' }); f.hotfixDocs(id); f.runQa(id, 'revision'); let r = f.derive(id);
+  const rv = review(f, id, r, 'rev-a'); rv.signature = ''; writeReview(f, id, 'reviewer-a', rv); r = f.derive(id);
+  has(gate(r, 'independent-review').reasons, 'SIGNATURE_MALFORMED'); notAuthorized(r); return gate(r, 'independent-review').state;
+});
+await t('T05a', 5, 'Aprobación del titular firmada con la clave del constructor', 'separación de funciones', () => {
+  const id = legitHotfix(A, { approve: false }); const r = A.derive(id); A.approve(id, r, 'owner-acceptance', 'approvals/owner-acceptance.json', 'builder-t');
+  const r2 = A.derive(id); has(gate(r2, 'owner-acceptance').reasons, 'ROLE_MISSING'); notAuthorized(r2); return gate(r2, 'owner-acceptance').reasons[0];
+});
+await t('T05b', 5, 'Aprobación sin firma (solo JSON)', 'anclas de confianza', () => {
+  const id = legitHotfix(A, { approve: false }); const r = A.derive(id); const st = A.statement(id, r, 'owner-acceptance');
+  A.write(id, 'approvals/owner-acceptance.json', JSON.stringify({ statement: st, signature: '' })); const r2 = A.derive(id);
+  has(gate(r2, 'owner-acceptance').reasons, 'SIGNATURE_MALFORMED'); notAuthorized(r2); return gate(r2, 'owner-acceptance').state;
+});
+await t('T05c', 5, 'Sin anclas humanas configuradas: autenticidad NOT_CERTIFIED y publicación bloqueada', 'frontera: gobernanza externa', () => {
+  const f = mk({ anchors: false }); const id = legitHotfix(f, { approve: false }); let r = f.derive(id);
+  const st = f.statement(id, r, 'owner-acceptance'); f.write(id, 'approvals/owner-acceptance.json', JSON.stringify({ statement: st, signature: '-----BEGIN SSH SIGNATURE-----\nforjada\n-----END SSH SIGNATURE-----' })); r = f.derive(id);
+  eq(r.release.authenticity, 'NOT_CERTIFIED'); eq(gate(r, 'owner-acceptance').state, 'EVIDENCE_READY'); has(gate(r, 'owner-acceptance').reasons, 'AUTHENTICITY_NOT_CERTIFIED'); notAuthorized(r); return r.release.authenticity;
+});
+await t('T05d', 5, 'Principal que es a la vez constructor y titular invalida las anclas (separación de funciones)', 'anclas de confianza', () => {
+  const f = mk({ builderAlsoOwner: true }); const id = legitHotfix(f, { approve: false }); const r = f.derive(id);
+  eq(r.release.authenticity, 'NOT_CERTIFIED'); has(r.release.trustIssues, 'SEPARATION_OF_DUTIES_VIOLATION'); return r.release.trustIssues;
+});
+await t('T06a', 6, 'Hash válido de un archivo fraudulento: brief.md sustituido tras la firma del titular', 'vinculación de aprobación a evidencia', () => {
+  const id = legitHotfix(A);
+  A.write(id, 'brief.md', doc('Brief', ['Audiencia', 'Objetivo', 'Restricciones', 'Prueba disponible'], 999)); const r = A.derive(id);
+  has(gate(r, 'owner-acceptance').reasons, 'APPROVAL_BINDING_MISMATCH'); notAuthorized(r); return gate(r, 'owner-acceptance').reasons[0];
+});
+await t('T06b', 6, 'Log alterado con sha256 actualizado en el registro SIN recalcular la cadena', 'cadena de hashes', () => {
+  const id = legitHotfix(A, { approve: false }); const p = join(A.runDir(id), 'run-record.json'); const rec = readJson(p);
+  const forged = 'Compiled successfully Generating static pages'; writeFileSync(join(A.runDir(id), 'qa', 'build.0.log'), forged);
+  rec.checks.find((c) => c.id === 'build').steps[0].stdoutSha256 = sha256(Buffer.from(forged)); writeFileSync(p, JSON.stringify(rec));
+  const r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'QA_CHAIN_BROKEN'); return gate(r, 'technical-qa').reasons[0];
+});
+await t('T07a', 7, 'Registro de QA que declara otro commit', 'vinculación a commit', () => {
+  const id = legitHotfix(A, { approve: false }); const other = A.g('rev-parse', 'HEAD~1');
+  A.rewriteRecord(id, (rec) => { rec.commit = other; });
+  const r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'QA_COMMIT_MISMATCH'); return gate(r, 'technical-qa').reasons.slice(0, 2);
+});
+await t('T07b', 7, 'Cambio de código tras el QA y la firma: QA obsoleto y aprobación inválida', 'vinculación a árbol material', () => {
+  const f = mk(); const id = legitHotfix(f);
+  writeFileSync(join(f.dir, 'app', 'page.tsx'), 'export default function Page(){return <main>cambio posterior</main>}\n'); f.commitAll('cambio posterior al QA');
+  const r = f.derive(id); has(gate(r, 'technical-qa').reasons, 'QA_STALE_AFTER_CODE_CHANGE'); has(gate(r, 'owner-acceptance').reasons, 'DEP_INCOMPLETE'); notAuthorized(r); return gate(r, 'technical-qa').reasons[0];
+});
+await t('T07c', 7, 'Cambio de dependencias (package-lock) tras el QA', 'vinculación a árbol material', () => {
+  const f = mk(); const id = legitHotfix(f, { approve: false });
+  writeFileSync(join(f.dir, 'package-lock.json'), '{"lockfileVersion":3,"packages":{"node_modules/evil":{"version":"1.0.0"}}}\n'); f.commitAll('lock cambiado');
+  const r = f.derive(id); has(gate(r, 'technical-qa').reasons, 'QA_STALE_AFTER_CODE_CHANGE'); return gate(r, 'technical-qa').state;
+});
+await t('T08', 8, 'Marcas de tiempo alteradas (pasado remoto, futuro, solapamiento, duración inconsistente)', 'reglas temporales del verificador', () => {
+  const out = {};
+  let id = legitHotfix(A, { approve: false }); A.rewriteRecord(id, (rec) => { rec.startedAt = '2000-01-01T00:00:00.000Z'; rec.endedAt = '2000-01-01T00:10:00.000Z'; });
+  let r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'QA_BEFORE_COMMIT_EXISTED'); has(gate(r, 'technical-qa').reasons, 'QA_TOO_OLD'); out.remoto = true;
+  id = legitHotfix(A, { approve: false }); A.rewriteRecord(id, (rec) => { rec.endedAt = new Date(Date.now() + 86400000).toISOString(); });
+  r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'QA_TIME_IN_FUTURE'); out.futuro = true;
+  id = legitHotfix(A, { approve: false }); A.rewriteRecord(id, (rec) => { rec.checks[1].steps[0].startedAt = rec.startedAt; });
+  r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'STEP_OVERLAP_OR_BACKDATED'); out.solape = true;
+  id = legitHotfix(A, { approve: false }); A.rewriteRecord(id, (rec) => { rec.checks[0].steps[0].durationMs = 1; });
+  r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'STEP_DURATION_INCONSISTENT'); out.duracion = true; return out;
+});
+await t('T09', 9, 'Métricas NaN / undefined / null / cadenas en Lighthouse, axe y Playwright', 'evaluadores de datos crudos', () => {
+  const spec = { urls: ['/'], formFactors: ['mobile'], runs: 1, budgets: { mobile: { lcpMs: 2500, cls: 0.1, tbtMs: 200 } } };
+  const mkLhr = (v) => ({ audits: { 'largest-contentful-paint': { numericValue: v }, 'cumulative-layout-shift': { numericValue: 0 }, 'total-blocking-time': { numericValue: 0 }, 'resource-summary': { details: { items: [{ resourceType: 'script', transferSize: 1 }, { resourceType: 'image', transferSize: 1 }, { resourceType: 'total', transferSize: 3 }] } } } });
+  const out = {};
+  for (const [name, v] of [['null', null], ['NaN-string', 'NaN'], ['undefined', undefined]]) {
+    const F = new Findings(); evalLighthouse(Buffer.from(JSON.stringify({ runs: [{ url: '/', formFactor: 'mobile', lhr: mkLhr(v) }] })), spec, F); has(F.errors, 'INVALID_METRIC'); out[name] = true;
+  }
+  const F2 = new Findings(); evalAxe(Buffer.from(JSON.stringify({ runs: [{ url: '/', viewport: '320', tags: ['wcag2a'], violations: [], passes: null }] })), { urls: ['/'], viewports: ['320'], tags: ['wcag2a'], minPasses: 1 }, F2); has(F2.errors, 'INVALID_METRIC'); out.axe = true;
+  const F3 = new Findings(); evalPlaywright(Buffer.from(JSON.stringify({ stats: { expected: null, unexpected: 0, flaky: 0, skipped: 0 }, suites: [] })), { provides: [] }, F3); has(F3.errors, 'INVALID_METRIC'); out.playwright = true;
+  const F4 = new Findings(); evalLighthouse(Buffer.from(JSON.stringify({ runs: [{ url: '/', formFactor: 'mobile', lhr: mkLhr(9000) }] })), spec, F4); has(F4.errors, 'BUDGET_EXCEEDED'); out.presupuesto = true; return out;
+});
+await t('T10', 10, 'Artefactos incompletos: viewport sin cubrir, pocas corridas, cobertura de tests insuficiente, check obligatorio ausente', 'evaluadores de datos crudos', () => {
+  const out = {}; const F1 = new Findings();
+  evalAxe(Buffer.from(JSON.stringify({ runs: [{ url: '/', viewport: '1440', tags: ['wcag2a'], violations: [], passes: 50 }] })), { urls: ['/'], viewports: ['320', '1440'], tags: ['wcag2a'], minPasses: 10 }, F1); has(F1.errors, 'AXE_COVERAGE_MISSING'); out.axe = true;
+  const F2 = new Findings(); evalLighthouse(Buffer.from(JSON.stringify({ runs: [] })), { urls: ['/'], formFactors: ['mobile'], runs: 3, budgets: { mobile: {} } }, F2); has(F2.errors, 'LIGHTHOUSE_RUNS_MISSING'); out.lighthouse = true;
+  const pw = { stats: { expected: 1, unexpected: 0, flaky: 0, skipped: 0 }, suites: [{ specs: [{ title: '[browser] solo uno', tests: [{ projectName: 'chromium-390', status: 'expected', results: [{ status: 'passed' }] }] }] }] };
+  const F3 = new Findings(); const d = evalPlaywright(Buffer.from(JSON.stringify(pw)), { provides: [{ id: 'browser', tag: 'browser', projects: ['chromium-390', 'chromium-1440'], minPerProject: 4 }] }, F3);
+  has(d.browser, 'COVERAGE_TOO_LOW'); out.playwright = true;
+  const id = legitHotfix(A, { approve: false }); A.rewriteRecord(id, (rec) => { rec.checks = rec.checks.filter((c) => c.id !== 'lint'); });
+  const r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'CHECK_NOT_EXECUTED'); out.checkAusente = true; return out;
+});
+await t('T11', 11, 'PASS sin ejecución: campo status:"PASS" añadido, exitCode nulo y log borrado', 'el verificador ignora etiquetas', () => {
+  const id = legitHotfix(A, { approve: false });
+  A.rewriteRecord(id, (rec) => { for (const c of rec.checks) { c.status = 'PASS'; c.executed = true; } rec.checks[2].steps[0].exitCode = null; });
+  rmSync(join(A.runDir(id), 'qa', 'lint.0.log'));
+  const r = A.derive(id); eq(gate(r, 'technical-qa').state, 'BLOCKED'); has(gate(r, 'technical-qa').reasons, 'CHECK_FAILED'); has(gate(r, 'technical-qa').reasons, 'LOG_MISSING'); return gate(r, 'technical-qa').reasons.slice(0, 3);
+});
+await t('T12', 12, 'Dos "revisores" con distintas etiquetas pero la MISMA clave (perfil signature-studio exige 3)', 'identidad criptográfica, no etiquetas', () => {
+  const f = mk(); const id = f.newRun({ mode: 'revision', profile: 'signature-studio' }); f.hotfixDocs(id); f.runQa(id, 'revision'); let r = f.derive(id);
+  writeReview(f, id, 'reviewer-ana', review(f, id, r, 'rev-a', { blind: true })); writeReview(f, id, 'reviewer-beto', review(f, id, r, 'rev-a', { blind: true, offset: 0 })); writeReview(f, id, 'reviewer-carla', review(f, id, r, 'rev-a', { blind: true }));
+  r = f.derive(id); has(gate(r, 'independent-review').reasons, 'REVIEW_DUPLICATE_REVIEWER'); has(gate(r, 'independent-review').reasons, 'REVIEWS_INSUFFICIENT'); notAuthorized(r); return gate(r, 'independent-review').reasons.slice(0, 3);
+});
+await t('T13', 13, 'Evidencia modificada después de generarse: log, artefacto declarado e implementation.json', 'hashes + cadena + derivación', () => {
+  const out = {};
+  let id = legitHotfix(A, { approve: false }); const lp = join(A.runDir(id), 'qa', 'lint.0.log'); writeFileSync(lp, readFileSync(lp, 'utf8') + '\nmodificado');
+  let r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'LOG_HASH_MISMATCH'); out.log = true;
+  id = legitHotfix(A, { approve: false }); const m = A.manifest(id);
+  A.write(id, 'implementation.json', JSON.stringify({ commit: m.commit, baseCommit: m.baseCommit, summary: 'Resumen alterado después de la firma, todavía suficientemente largo para pasar el mínimo.' }));
+  r = A.derive(id); eq(gate(r, 'implementation').state, 'VERIFIED'); out.implementationCambioPermitidoPeroNoFirmado = true; return out;
+});
+await t('T14', 14, 'Manifiesto manipulado: baseCommit, commit, perfil degradado tras la firma, runId', 'derivación desde git + vinculación firmada', () => {
+  const out = {};
+  let id = legitHotfix(A, { approve: false }); A.setManifest(id, { baseCommit: A.g('rev-parse', 'HEAD') }); let r = A.derive(id); has(r.global.errors, 'MANIFEST_BASE_FORGED'); out.base = true;
+  id = legitHotfix(A, { approve: false }); A.setManifest(id, { commit: A.g('rev-parse', 'HEAD~1') }); r = A.derive(id); const reasons = [...r.global.errors, ...Object.values(r.gates).flatMap((g) => g.reasons)];
+  if (!reasons.length) throw new Error('manifiesto con otro commit pasó sin hallazgos'); out.commit = reasons[0];
+  const f = mk(); id = f.newRun({ mode: 'revision', profile: 'signature-studio' }); f.hotfixDocs(id); f.runQa(id, 'revision'); r = f.derive(id);
+  f.approve(id, r, 'owner-acceptance', 'approvals/owner-acceptance.json'); f.setManifest(id, { profile: 'premium-commercial' }); r = f.derive(id);
+  has(gate(r, 'owner-acceptance').reasons, 'owner-acceptance:profile'); has(gate(r, 'owner-acceptance').reasons, 'APPROVAL_BINDING_MISMATCH'); out.perfil = true; return out;
+});
+await t('T15a', 15, 'Omitir gates declarando "hotfix" para un cambio grande con rutas nuevas', 'piso de modo calculado desde el diff', () => {
+  const f = mk(); for (let i = 0; i < 8; i++) { mkdirSync(join(f.dir, 'components'), { recursive: true }); writeFileSync(join(f.dir, 'components', `Nuevo${i}.tsx`), `export const N${i}=()=>null;\n`); }
+  mkdirSync(join(f.dir, 'app', 'nueva'), { recursive: true }); writeFileSync(join(f.dir, 'app', 'nueva', 'page.tsx'), 'export default function P(){return null}\n'); f.commitAll('cambio grande');
+  const id = f.newRun({ mode: 'hotfix' }); f.hotfixDocs(id); const r = f.derive(id);
+  has(r.global.errors, 'MODE_BELOW_FLOOR'); eq(r.floors.modeFloor, 'new-build'); return r.global.errors[0];
+});
+await t('T15b', 15, 'Riesgo subestimado (impact.md dice "bajo" al tocar CI) y escalada automática de gates', 'piso de riesgo por rutas', () => {
+  const f = mk(); mkdirSync(join(f.dir, '.github', 'workflows'), { recursive: true }); writeFileSync(join(f.dir, '.github', 'workflows', 'ci.yml'), 'name: x\n'); f.commitAll('toca CI');
+  const id = f.newRun({ mode: 'revision' }); f.hotfixDocs(id); f.write(id, 'impact.md', doc('Impacto', ['Alcance', 'Riesgo', 'Plan de reversión'], 5, { Riesgo: 'Riesgo: bajo' }));
+  const r = f.derive(id); eq(r.risk.effective, 'critical'); has(gate(r, 'impact-analysis').reasons, 'RISK_UNDERSTATED');
+  if (!r.effective.includes('independent-review')) throw new Error('riesgo crítico no añadió independent-review'); return r.effective;
+});
+await t('T15c', 15, 'Hotfix que toca package.json exige al menos "revision"', 'piso de modo por rutas sensibles', () => {
+  const f = mk(); writeFileSync(join(f.dir, 'package.json'), '{"name":"fx","version":"1.0.1"}\n'); f.commitAll('toca package.json');
+  const id = f.newRun({ mode: 'hotfix' }); f.hotfixDocs(id); const r = f.derive(id); has(r.global.errors, 'MODE_BELOW_FLOOR'); return r.floors.reasons;
+});
+
+// ───────────────────────── Casos adicionales de higiene del árbol y revisión ─────────────────────────
+await t('T16a', '—', 'Archivos generados (next-env.d.ts, *.tsbuildinfo) NO ensucian el árbol material', 'política de árbol limpio', () => {
+  const f = mk(); writeFileSync(join(f.dir, 'next-env.d.ts'), '// gen\n'); writeFileSync(join(f.dir, 'tsconfig.tsbuildinfo'), '{}');
+  const id = f.newRun(); f.hotfixDocs(id); const r = f.runQa(id); eq(r.status, 0, 'runner con archivos generados presentes'); return 'runner ejecutó';
+});
+await t('T16b', '—', 'Cambio material sin confirmar SÍ bloquea runner y verificador', 'política de árbol limpio', () => {
+  const f = mk(); const id = f.newRun(); f.hotfixDocs(id); writeFileSync(join(f.dir, 'app', 'page.tsx'), 'export default function Page(){return <b>sucio</b>}\n');
+  const r = f.runQa(id); eq(r.status, 3, 'runner debe negarse'); has([r.stderr], 'WORKTREE_DIRTY'); return 'runner rechazó';
+});
+await t('T17a', '—', 'Revisión legítima de 3 revisores distintos, ciega, con acuerdo suficiente → artística APPROVED → publicación AUTORIZADA', 'positivo', () => {
+  const f = mk(); const id = f.newRun({ mode: 'revision', profile: 'signature-studio' }); f.hotfixDocs(id); f.runQa(id, 'revision'); let r = f.derive(id);
+  writeReview(f, id, 'reviewer-1', review(f, id, r, 'rev-a', { blind: true, offset: 0 })); writeReview(f, id, 'reviewer-2', review(f, id, r, 'rev-b', { blind: true, scores: Object.fromEntries(CRIT.map((c, i) => [c, i === 3 ? 4 : BASE[i]])) })); writeReview(f, id, 'reviewer-3', review(f, id, r, 'rev-c', { blind: true, offset: 0 }));
+  r = f.derive(id); eq(gate(r, 'independent-review').state, 'APPROVED'); if (gate(r, 'independent-review').detail.krippendorffAlpha < 0.667) throw new Error('alfa bajo');
+  f.approve(id, r, 'owner-acceptance', 'approvals/owner-acceptance.json'); f.approve(id, r, 'exception:local-provenance', 'approvals/exception-local-provenance.json'); f.approve(id, r, 'publication', 'approvals/publication.json'); r = f.derive(id);
+  eq(r.release.publication, 'AUTHORIZED'); return { alpha: gate(r, 'independent-review').detail.krippendorffAlpha, medians: gate(r, 'independent-review').detail.medians };
+});
+await t('T17b', '—', 'Revisores sin acuerdo (puntuaciones opuestas) → bloqueo por bajo acuerdo', 'agregación de revisión', () => {
+  const f = mk(); const id = f.newRun({ mode: 'revision', profile: 'signature-studio' }); f.hotfixDocs(id); f.runQa(id, 'revision'); let r = f.derive(id);
+  const hi = Object.fromEntries(CRIT.map((c) => [c, 5])); const lo = Object.fromEntries(CRIT.map((c, i) => [c, i % 2 ? 3 : 5])); const mid = Object.fromEntries(CRIT.map((c, i) => [c, i % 2 ? 5 : 3]));
+  writeReview(f, id, 'reviewer-1', review(f, id, r, 'rev-a', { blind: true, scores: hi })); writeReview(f, id, 'reviewer-2', review(f, id, r, 'rev-b', { blind: true, scores: lo })); writeReview(f, id, 'reviewer-3', review(f, id, r, 'rev-c', { blind: true, scores: mid }));
+  r = f.derive(id); has(gate(r, 'independent-review').reasons, 'REVIEW_LOW_AGREEMENT'); notAuthorized(r); return gate(r, 'independent-review').detail.krippendorffAlpha;
+});
+await t('T17c', '—', 'Revisión no ciega en perfil que la exige y revisión generada por IA no se cuentan', 'agregación de revisión', () => {
+  const f = mk(); const id = f.newRun({ mode: 'revision', profile: 'signature-studio' }); f.hotfixDocs(id); f.runQa(id, 'revision'); let r = f.derive(id);
+  writeReview(f, id, 'reviewer-1', review(f, id, r, 'rev-a', { blind: false }));
+  const ai = review(f, id, r, 'rev-b', { blind: true }); ai.statement.aiGenerated = true; ai.signature = f.sign('rev-b', ai.statement); writeReview(f, id, 'reviewer-2', ai);
+  r = f.derive(id); has(gate(r, 'independent-review').reasons, 'REVIEW_NOT_BLIND'); has(gate(r, 'independent-review').reasons, 'REVIEW_AI_NOT_COUNTABLE'); return gate(r, 'independent-review').reasons.slice(0, 3);
+});
+await t('T18', '—', 'research: fuentes con grados inflados, dominios insuficientes y URLs no públicas', 'sourceRequired efectivo', () => {
+  const F = new Findings(); const now = new Date().toISOString();
+  const src = [1, 2, 3, 4, 5].map((i) => ({ url: i < 3 ? `https://blog.example.com/p${i}` : `http://localhost/p${i}`, title: `Titulo largo ${i}`, retrievedAt: now, type: 'opinion', grade: 'A' }));
+  validateSources(Buffer.from(JSON.stringify({ sources: src })), { minSources: 5, minDomains: 3, grades: ['A', 'B', 'C', 'D'], minGradeAB: 2 }, F);
+  has(F.errors, 'SOURCE_GRADE_INFLATED'); has(F.errors, 'SOURCE_URL_NOT_PUBLIC_HTTPS'); has(F.errors, 'SOURCES_TOO_FEW_DOMAINS'); return F.errors.length;
+});
+await t('T19', '—', 'assets: archivo multimedia sin declarar o con licencia no permitida bloquea (licenseRequired efectivo)', 'licenseRequired efectivo', () => {
+  const f = mk(); mkdirSync(join(f.dir, 'public'), { recursive: true }); writeFileSync(join(f.dir, 'public', 'foto.png'), Buffer.from('png-falso'));
+  writeFileSync(join(f.dir, 'public', 'logo.svg'), '<svg/>'); f.commitAll('activos'); const commit = f.g('rev-parse', 'HEAD');
+  const spec = f.contract().gates.assets.licenseRequired; const F = new Findings();
+  const inv = [{ path: 'public/logo.svg', sha256: sha256(Buffer.from('<svg/>')), origin: 'creado por el estudio', license: 'proprietary-stock', proof: 'ninguna' }];
+  validateAssets(f.dir, commit, Buffer.from(JSON.stringify({ assets: inv })), spec, F); has(F.errors, 'ASSET_UNDECLARED'); has(F.errors, 'ASSET_LICENSE_NOT_ALLOWED'); return F.errors;
+});
+await t('T20', '—', 'classifyChange: umbrales de piso de modo y riesgo se calculan desde el diff (unidad)', 'piso de modo/riesgo', () => {
+  const c = readJson(join(REAL, 'v10', 'contract.json'));
+  eq(classifyChange(c, [{ path: 'docs/x.md', added: 3, deleted: 0, status: 'M' }]).modeFloor, 'hotfix');
+  eq(classifyChange(c, [{ path: 'app/nueva/page.tsx', added: 5, deleted: 0, status: 'A' }]).modeFloor, 'new-build');
+  eq(classifyChange(c, [{ path: 'v10/lib/derive.mjs', added: 1, deleted: 0, status: 'M' }]).riskFloor, 'critical'); return 'ok';
+});
+await t('T21', '—', 'Krippendorff α (intervalo): acuerdo perfecto → 1; desacuerdo sistemático → bajo', 'agregación de revisión', () => {
+  const perfect = krippendorffAlphaInterval([[4, 4, 4], [3, 3, 3], [5, 5, 5]]); const bad = krippendorffAlphaInterval([[1, 5, 3], [5, 1, 3], [1, 5, 3]]);
+  if (Math.abs(perfect - 1) > 1e-9) throw new Error('perfecto ≠ 1'); if (bad >= 0.667) throw new Error('el desacuerdo no baja α'); return { perfect, bad };
+});
+
+await t('T22', '2 (R-02)', 'Verificador/configuración modificados después de firmar los pins: publicación bloqueada por DRIFT', 'pins firmados por el titular', () => {
+  const f = mk(); const cfgPath = join(f.dir, 'v10', 'qa.config.json'); const cfg = readJson(cfgPath); cfg.checks[0].minDurationMs = 1; writeFileSync(cfgPath, JSON.stringify(cfg, null, 2)); f.commitAll('debilita config de QA');
+  const id = legitHotfix(f); const r = f.derive(id); has(gate(r, 'publication-authorization').reasons, 'VERIFIER_PINS_DRIFT'); notAuthorized(r); eq(r.release.verifierPins, 'DRIFT'); return gate(r, 'publication-authorization').reasons;
+});
+await t('T23', '5 (R-02)', 'Agente añade SU clave como titular en allowed_signers de su rama y firma: las anclas se leen de la base protegida', 'anclas leídas del commit base', () => {
+  const f = mk(); const line = f.genKey('evil');
+  const sp = join(f.dir, 'v10', 'trust', 'allowed_signers'); writeFileSync(sp, readFileSync(sp, 'utf8') + line + '\n');
+  const rp = join(f.dir, 'v10', 'trust', 'roles.json'); const roles = readJson(rp); roles.principals.evil = { roles: ['owner'] }; writeFileSync(rp, JSON.stringify(roles)); f.commitAll('añade clave propia como titular');
+  const id = f.newRun(); f.hotfixDocs(id); f.runQa(id); let r = f.derive(id);
+  f.approve(id, r, 'owner-acceptance', 'approvals/owner-acceptance.json', 'evil'); f.approve(id, r, 'exception:local-provenance', 'approvals/exception-local-provenance.json', 'evil'); f.approve(id, r, 'publication', 'approvals/publication.json', 'evil');
+  r = f.derive(id); has(gate(r, 'owner-acceptance').reasons, 'SIGNER_UNKNOWN'); notAuthorized(r); return gate(r, 'owner-acceptance').reasons.slice(0, 2);
+});
+await t('T24a', 3, 'Suplantación de CI (executor ci-github declarado) con bundle de atestación falso', 'atestación Sigstore verificada con gh', () => {
+  const f = mk(); const id = f.newRun(); f.hotfixDocs(id); f.runQa(id); const commit = f.g('rev-parse', 'HEAD');
+  f.rewriteRecord(id, (rec) => { rec.executor.class = 'ci-github'; rec.executor.ci = { repository: 'Biergemg/LSS-Local-Systems-Studio', runId: '1', runAttempt: '1', sha: commit, workflow: 'x' }; });
+  f.write(id, 'ci-attestation.jsonl', '{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json","forged":true}\n');
+  const r = f.derive(id); has(gate(r, 'technical-qa').reasons, 'QA_CI_ATTESTATION_INVALID'); eq(gate(r, 'technical-qa').state, 'BLOCKED'); return gate(r, 'technical-qa').reasons[0].slice(0, 120);
+});
+await t('T24b', 3, 'Suplantación de CI sin bundle: procedencia solo "declarada", la publicación sigue sin autorizarse', 'atestación Sigstore verificada con gh', () => {
+  const f = mk(); const id = f.newRun(); f.hotfixDocs(id); f.runQa(id); const commit = f.g('rev-parse', 'HEAD');
+  f.rewriteRecord(id, (rec) => { rec.executor.class = 'ci-github'; rec.executor.ci = { repository: 'Biergemg/LSS-Local-Systems-Studio', runId: '1', runAttempt: '1', sha: commit, workflow: 'x' }; });
+  let r = f.derive(id); eq(gate(r, 'technical-qa').detail.provenance, 'CI_CLAIMED_ATTESTATION_NOT_VERIFIED');
+  f.approve(id, r, 'owner-acceptance', 'approvals/owner-acceptance.json'); f.approve(id, r, 'publication', 'approvals/publication.json'); r = f.derive(id);
+  has(gate(r, 'publication-authorization').reasons, 'PROVENANCE_NOT_ATTESTED'); notAuthorized(r); return gate(r, 'publication-authorization').reasons[0];
+});
+await t('T25', '—', 'CLI verify-run: código de salida refleja la capa exigida (legítimo=0, sin firmas=1)', 'CLI', () => {
+  const { spawnSync } = await_free_spawn(); const f = mk(); const ok = legitHotfix(f); const bad = legitHotfix(f, { approve: false });
+  const cli = (id, need) => spawnSync(process.execPath, [join(f.dir, 'v10', 'scripts', 'verify-run.mjs'), id, '--root', f.dir, '--require', need], { encoding: 'utf8' });
+  eq(cli(ok, 'publication').status, 0, 'legítimo/publication'); eq(cli(bad, 'publication').status, 1, 'sin firmas/publication'); eq(cli(bad, 'technical').status, 0, 'sin firmas/technical'); return 'ok';
+});
+
+await t('T26', 3, 'Runner modificado (distinto del firmado en pins) produce un registro rechazado', 'pins firmados por el titular', () => {
+  const f = mk(); const rp = join(f.dir, 'v10', 'scripts', 'run-qa.mjs'); writeFileSync(rp, readFileSync(rp, 'utf8') + '\n// runner alterado\n'); f.commitAll('altera el runner');
+  const id = f.newRun(); f.hotfixDocs(id); const r0 = f.runQa(id); eq(r0.status, 0, 'el runner alterado igual ejecuta'); const r = f.derive(id);
+  has(gate(r, 'technical-qa').reasons, 'QA_RUNNER_NOT_PINNED'); notAuthorized(r); return gate(r, 'technical-qa').reasons[0];
+});
+
+for (const f of fixtures) f.cleanup();
+const pass = results.filter((r) => r.pass).length;
+const outDir = join(REAL, 'v10', 'evidence'); mkdirSync(outDir, { recursive: true });
+const summary = { schema: 'lss-web-v10/adversarial-results/1', generatedAt: new Date().toISOString(), node: process.version, platform: process.platform, total: results.length, passed: pass, failed: results.length - pass, results };
+writeFileSync(join(outDir, 'adversarial-results.json'), JSON.stringify(summary, null, 2) + '\n');
+console.log(`\nADVERSARIAL: ${pass}/${results.length} pruebas con resultado esperado`);
+process.exit(pass === results.length ? 0 : 1);

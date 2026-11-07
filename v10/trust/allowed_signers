@@ -1,0 +1,12 @@
+# LSS WEB V10 — anclas de confianza HUMANAS (formato OpenSSH allowed_signers).
+# ESTE ARCHIVO ESTÁ VACÍO A PROPÓSITO. Mientras no contenga una clave humana,
+# toda aprobación es NOT_CERTIFIED y la publicación no puede autorizarse.
+#
+# Cómo configurarlo (lo hace el titular, NO el agente):
+#   1. Generar una clave que el agente no pueda usar sin tu presencia:
+#        ssh-keygen -t ed25519-sk -O verify-required -C "titular-lss"     (llave FIDO2 con toque/PIN)
+#      o, como mínimo, una clave ed25519 con frase de contraseña que el agente no conozca.
+#   2. Añadir una línea por persona, restringida al namespace de V10:
+#        titular namespaces="lss-web-v10" sk-ssh-ed25519@openssh.com AAAA...
+#   3. Declarar su rol en v10/trust/roles.json (owner / reviewer). Un principal NO puede ser a la vez builder y owner/reviewer.
+#   4. Proteger este archivo y roles.json con CODEOWNERS + branch protection en GitHub (configuración remota: requiere autorización del titular).

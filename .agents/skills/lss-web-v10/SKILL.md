@@ -1,31 +1,45 @@
 ---
 name: lss-web-v10
-description: Sistema obligatorio LSS para investigar, dirigir arte, diseñar, construir, auditar y entregar sitios web, landings, micrositios o experiencias cinematográficas con Claude Code o Codex. Actívalo ante cualquier trabajo de producción o revisión web de LSS.
+description: Sistema único de producción web de LSS (investigar, dirigir arte, diseñar, construir, auditar y entregar sitios y experiencias web). Actívalo ante cualquier trabajo de producción o revisión web de LSS. Requiere el núcleo v10/ del repositorio.
 ---
 
-# LSS WEB V10 — skill maestra única
+# LSS WEB V10 — skill única (sistema 10.1.0)
 
-No es un prompt de inspiración. Es un flujo verificable. Este archivo es idéntico en Claude Code y Codex.
+Una sola interfaz; el conocimiento especializado vive en módulos que se cargan **bajo demanda** (no los cargues todos). Esta skill es copia exacta de `v10/skill/SKILL.md`; las diferencias son errores (`node v10/scripts/sync-skills.mjs --check`).
 
-## Inicialización
-1. Leer primero el `AGENTS.md` y `CLAUDE.md` aplicables; identificar repositorio y cambios existentes.
-2. Abrir `v10/README.md` y `v10/contract.json`. Si faltan, registrar `BLOCKED: CORE_NOT_INSTALLED`; no fingir que V10 está disponible. Para un nuevo cliente, solicitar autorización para ejecutar `node v10/scripts/bootstrap-project.mjs <destino> --apply` desde el repositorio fuente de LSS; una skill global sola no instala el núcleo.
-3. Seleccionar `research`, `new-build`, `revision` o `hotfix` con fundamento. Seleccionar perfil premium-commercial / signature-studio / cinematic-flagship.
-4. Cargar `v10/references/research.md` para investigación; `creative-direction.md` antes de arte; `motion-assets.md` para movimiento/activos; `commercial.md` para copy y CRO; `engineering.md` para build y SEO/a11y; `quality-review.md` para gates y revisión.
-5. Cargar exactamente un playbook de `v10/playbooks/` y los módulos adicionales pertinentes. No invocar otras skills como dependencias de ejecución.
+## 0. Compatibilidad — antes de cualquier trabajo
+1. Lee `AGENTS.md` y `CLAUDE.md` del repositorio y abre `v10/contract.json`.
+2. Sin `v10/contract.json` → `BLOCKED: CORE_NOT_INSTALLED` (una skill global sola no instala el núcleo; para un proyecto nuevo, pide autorización para `node v10/scripts/bootstrap-project.mjs <destino> --apply`).
+3. Si `schema` ≠ `lss-web-v10/2` o la versión mayor ≠ 10 → `BLOCKED: CORE_VERSION_INCOMPATIBLE`. No improvises con otro sistema ni con skills anteriores.
+4. Ejecuta `npm run v10:check`. Si falla, repórtalo y detente.
 
-## Fases
-Intake → investigación → conceptos divergentes → styleframes → storyboard y activos → implementación de hilo único → QA determinista y manual → evaluación visual independiente → aprobación humana.
-En revisión o hotfix usar la matriz de `contract.json`, ampliar gates cuando haya impacto creativo o de seguridad.
+## 1. Modo y perfil (con fundamento)
+Modo: `research` (sin edición) · `hotfix` · `revision` · `new-build`. El **modo mínimo y el riesgo mínimo se calculan del diff real** contra `main`; declarar menos es bloqueo. Perfil: `premium-commercial` · `signature-studio` · `cinematic-flagship` (playbook en `v10/playbooks/`; carga **uno**).
 
-## Condiciones innegociables
-- No usar un testimonio, métrica, portfolio, cliente, promesa o contenido falso.
-- No empezar un diseño original sin concepto visual verificable ni aprobación requerida.
-- No confundir herramientas instaladas con herramientas ejecutadas; registrar licencia y procedencia.
-- No autoproclamar top, premium, acceso universal, PASS de accesibilidad o rendimiento.
-- No publicar ni cambiar configuraciones remotas sin autorización.
-- Cada gate produce un archivo verificable, ligado al commit; faltantes = BLOCKED.
-- El verificador `node v10/scripts/check-release.mjs <manifest>` debe salir con 0 para plantear release y **no sustituye** aprobación humana.
+## 2. Módulos por gate (carga solo lo que toca)
+| Gate | Módulo(s) en `v10/references/` |
+|---|---|
+| intake, research | `research` |
+| concepts, styleframes | `creative-direction` |
+| motion | `motion-design` |
+| (perfil cinematic) | `cinematic-web` |
+| assets, impact-analysis, implementation, technical-qa | `frontend-engineering`, `seo-technical`, `conversion` |
+| independent-review | `review-protocol` |
+| comparar con referencias / afirmar nivel | `benchmark` |
 
-## Salida
-Expediente por proyecto: brief, decisiones, conceptos, styleframes, storyboard, activos con licencias, código, pruebas, crítica independiente, aprobación y límites. Siempre distinguir hechos, inferencias e incertidumbre.
+## 3. Flujo (todo en `v10/runs/<id>/`)
+1. `node v10/scripts/init-run.mjs --builder <id> --mode <modo> --profile <perfil>`.
+2. Produce los artefactos reales de cada gate (`brief.md`, `research.md`+`sources.json`, `concepts.md`, `styleframes.md`+imágenes, `motion.md`, `assets.json`, `impact.md`, `implementation.json`, `device-qa.md`). La máquina valida forma y consistencia; no veracidad.
+3. Con el árbol limpio: `node v10/scripts/run-qa.mjs --run <id> --mode <modo>` (registra hechos; **no emite veredicto**).
+4. `node v10/scripts/verify-run.mjs <id> [--require technical|artistic|owner|publication]` deriva los estados. Informa por capas, nunca un único PASS.
+
+## 4. Reglas innegociables
+* No inventes testimonios, métricas, clientes, rankings, garantías ni resultados. Lo ausente es `N/D`.
+* Un gate sin evidencia ejecutada es `BLOCKED`/`PENDIENTE`, jamás PASS. Una herramienta instalada no es una herramienta ejecutada.
+* **Nunca firmas, apruebas, ni modificas** `v10/trust/**` (`allowed_signers`, `roles.json`, `pins.json`), `v10/scripts/**`, `v10/lib/**`, `v10/qa.config.json` ni el contrato para que un gate pase. Aprobar y revisar es de humanos con clave propia.
+* No declares top, premium, accesibilidad total ni rendimiento: solo lo medido, con su alcance (laboratorio ≠ campo; axe ≠ WCAG completo).
+* No publiques, no cambies remoto/DNS/credenciales/pagos sin autorización explícita. No mezcles el trabajo con cambios previos del árbol.
+* Un solo implementador escribe código; las investigaciones paralelas son de solo lectura.
+
+## 5. Cierre
+Reporta: qué se hizo, comandos ejecutados y resultados observados, estado de cada capa (técnica · artística · titular · publicación), riesgos residuales y qué acción humana falta. Distingue hecho, inferencia, hipótesis e incertidumbre.

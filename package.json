@@ -8,10 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "v10:check": "node v10/scripts/check-contract.mjs",
-    "v10:test": "node v10/scripts/selftest.mjs",
+    "v10:test": "node v10/tests/adversarial.mjs",
+    "v10:adversarial": "node v10/tests/adversarial.mjs",
     "v10:init": "node v10/scripts/init-run.mjs",
-    "v10:verify-release": "node v10/scripts/check-release.mjs",
-    "v10:qa": "node v10/scripts/run-tech-qa.mjs",
+    "v10:run-qa": "node v10/scripts/run-qa.mjs",
+    "v10:verify": "node v10/scripts/verify-run.mjs",
     "v10:bootstrap": "node v10/scripts/bootstrap-project.mjs"
   },
   "dependencies": {

@@ -1,5 +1,25 @@
-# Cinematic Flagship
-Uso: producto cuyo argumento necesita escenas, cámara, espacialidad o audiovisual, no solo una landing animada.
-Guion → styleframes → storyboard/animatic → plan de activos Blender/GLB/KTX2 → prototipo de escena → presupuesto GPU/frame/bytes → integración → degradación WebGL/estática → QA dispositivo físico.
-Three.js con renderer compatible, GSAP si aporta timeline; WebGPU experimental con fallback explícito. DOM mantiene contenido y navegación accesibles. Evitar depender de audio o gestos exclusivamente.
-Requiere presupuestos y aprobaciones humanas específicas; no ofrecerlo como oferta estándar económica.
+# Playbook: Cinematic Flagship
+
+**Para qué:** producto cuyo argumento necesita escenas, cámara, espacialidad o audiovisual; no una landing con animaciones. **No se ofrece como oferta estándar económica**: requiere presupuestos y aprobaciones humanas específicas.
+
+## Módulos a cargar
+Todos los de Signature Studio **+ `cinematic-web`**.
+
+## Gates efectivos
+Los de `new-build` **+ `device-qa`** (pruebas manuales en dispositivos físicos, con firma humana). Perfil: `humanReviewers: 3`, `blindReview: true`.
+
+## Flujo
+Guion → styleframes → storyboard/animatic → plan de activos Blender/GLB/KTX2 → prototipo de la escena crítica → presupuesto GPU/frame/bytes (medido) → integración → degradación WebGL2/estática → QA en dispositivo físico (`device-qa.md`).
+
+## Reglas técnicas
+* DOM mantiene contenido y navegación accesibles; el canvas es presentación.
+* Three.js con renderer compatible (WebGL2 base); WebGPU solo con detección y fallback explícito; GSAP si aporta timeline.
+* No depender solo de audio ni de gestos; alternativa de un puntero y teclado.
+* Cada activo 3D con origen, licencia y presupuesto; compresión Draco/Meshopt y texturas KTX2.
+* Degradación obligatoria en 4 niveles (ver `cinematic-web` §7).
+
+## Presupuesto
+Cotizar por separado: dirección, producción de activos, desarrollo de escena, QA en dispositivo, mantenimiento. Registrar horas reales y retrabajo.
+
+## Entregables mínimos
+Los de Signature Studio + presupuesto de GPU medido por dispositivo, `device-qa.md` firmado y evidencia de degradación (capturas de cada nivel).

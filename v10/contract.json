@@ -1,107 +1,75 @@
 {
-  "schema": "lss-web-v10/1",
-  "version": "10.0.0",
+  "schema": "lss-web-v10/2",
+  "version": "10.1.0",
   "name": "LSS WEB V10",
-  "status": "protocol-installed-not-certified",
+  "status": "engineering-hardening-in-progress",
+  "states": ["NOT_STARTED", "IN_PROGRESS", "EVIDENCE_READY", "VERIFIED", "APPROVED", "BLOCKED", "REJECTED"],
+  "stateOrder": ["NOT_STARTED", "IN_PROGRESS", "EVIDENCE_READY", "VERIFIED", "APPROVED"],
+  "kinds": {
+    "document": "Artefacto estructurado; la máquina verifica forma y consistencia cruzada, no veracidad. Máximo: VERIFIED.",
+    "auto": "Se deriva de un registro de ejecución canónico recalculado desde datos crudos. Máximo: VERIFIED.",
+    "creative": "Decisión estética; requiere aprobación humana firmada. Máximo: APPROVED.",
+    "review": "Revisión independiente firmada por revisores humanos distintos del constructor. Máximo: APPROVED.",
+    "approval": "Aceptación del titular o autorización de publicación; firma verificada contra anclas de confianza externas."
+  },
   "modes": {
-    "research": [
-      "intake",
-      "research"
-    ],
-    "new-build": [
-      "intake",
-      "research",
-      "concepts",
-      "styleframes",
-      "motion",
-      "assets",
-      "implementation",
-      "technical-qa",
-      "independent-review",
-      "human-approval"
-    ],
-    "revision": [
-      "intake",
-      "impact-analysis",
-      "implementation",
-      "technical-qa",
-      "independent-review",
-      "human-approval"
-    ],
-    "hotfix": [
-      "intake",
-      "impact-analysis",
-      "implementation",
-      "technical-qa",
-      "human-approval"
-    ]
+    "research": ["intake", "research"],
+    "new-build": ["intake", "research", "concepts", "styleframes", "motion", "assets", "impact-analysis", "implementation", "technical-qa", "independent-review", "owner-acceptance", "publication-authorization"],
+    "revision": ["intake", "impact-analysis", "implementation", "technical-qa", "independent-review", "owner-acceptance", "publication-authorization"],
+    "hotfix": ["intake", "impact-analysis", "implementation", "technical-qa", "owner-acceptance", "publication-authorization"]
   },
+  "modeOrder": ["research", "hotfix", "revision", "new-build"],
+  "modeFloor": {
+    "hotfixMax": { "files": 6, "changedLines": 60 },
+    "hotfixForbidTouch": ["^package(-lock)?\\.json$", "^v10/qa/package(-lock)?\\.json$", "^\\.github/", "^next\\.config\\.", "^middleware\\.", "^app/api/"],
+    "newBuildIf": { "newRoutePages": 1, "newComponentFiles": 3, "newPublicMedia": 3 }
+  },
+  "riskFloorByPath": {
+    "critical": ["^\\.github/", "^middleware\\.", "^app/api/", "^next\\.config\\.", "^v10/(scripts|lib|trust)/"],
+    "high": ["^package(-lock)?\\.json$", "^v10/qa/package(-lock)?\\.json$", "^lib/(analytics|metapixel)", "^components/ui/trackingconsent"],
+    "medium": ["^app/", "^components/", "^public/", "^data/"]
+  },
+  "riskEscalation": { "high": ["independent-review"], "critical": ["independent-review"] },
   "gates": {
-    "intake": {
-      "artifact": "brief.md",
-      "owner": "project lead"
-    },
-    "research": {
-      "artifact": "research.md",
-      "owner": "research",
-      "sourceRequired": true
-    },
-    "concepts": {
-      "artifact": "concepts.md",
-      "owner": "creative director",
-      "requiresHumanDecision": true
-    },
-    "styleframes": {
-      "artifact": "styleframes.md",
-      "owner": "art director",
-      "requiresHumanDecision": true
-    },
-    "motion": {
-      "artifact": "motion.md",
-      "owner": "motion",
-      "requiresHumanDecision": true
-    },
-    "assets": {
-      "artifact": "assets.md",
-      "owner": "design",
-      "licenseRequired": true
-    },
-    "impact-analysis": {
-      "artifact": "impact.md",
-      "owner": "engineer",
-      "riskBased": true
-    },
-    "implementation": {
-      "artifact": "implementation.md",
-      "owner": "engineer",
-      "commitRequired": true
-    },
-    "technical-qa": {
-      "artifact": "qa.json",
-      "owner": "test runner",
-      "requiresExecutedTests": true
-    },
-    "independent-review": {
-      "artifact": "independent-review.md",
-      "owner": "independent reviewer",
-      "distinctFromBuilder": true
-    },
-    "human-approval": {
-      "artifact": "human-approval.md",
-      "owner": "project owner",
-      "requiresHuman": true
-    }
+    "intake": { "kind": "document", "artifact": "brief.md", "requires": [], "satisfiedAt": "VERIFIED",
+      "doc": { "minBytes": 300, "headings": ["Audiencia", "Objetivo", "Restricciones", "Prueba disponible"] } },
+    "research": { "kind": "document", "artifact": "research.md", "requires": ["intake"], "satisfiedAt": "VERIFIED",
+      "doc": { "minBytes": 1200, "headings": ["Hechos", "Inferencias", "Hipótesis", "Vacíos", "Sesgos"] },
+      "sourceRequired": { "file": "sources.json", "minSources": 5, "minDomains": 3, "grades": ["A", "B", "C", "D"], "minGradeAB": 2 } },
+    "concepts": { "kind": "creative", "artifact": "concepts.md", "requires": ["research"], "satisfiedAt": "APPROVED",
+      "doc": { "minBytes": 1500, "headings": ["Territorio A", "Territorio B", "Territorio C", "Decisión"] },
+      "humanDecision": { "scope": "gate:concepts", "minApprovers": 1 } },
+    "styleframes": { "kind": "creative", "artifact": "styleframes.md", "requires": ["concepts"], "satisfiedAt": "APPROVED",
+      "doc": { "minBytes": 600, "headings": ["Desktop", "Móvil", "Rejilla y tipografía", "Estados"] },
+      "requiredImages": { "dir": "styleframes", "desktop": { "prefix": "desktop-", "minWidth": 1280 }, "mobile": { "prefix": "mobile-", "minWidth": 360 } },
+      "humanDecision": { "scope": "gate:styleframes", "minApprovers": 1 } },
+    "motion": { "kind": "creative", "artifact": "motion.md", "requires": ["styleframes"], "satisfiedAt": "APPROVED",
+      "doc": { "minBytes": 800, "headings": ["Tokens de movimiento", "Storyboard", "Reduced motion", "Presupuesto"] },
+      "humanDecision": { "scope": "gate:motion", "minApprovers": 1 } },
+    "assets": { "kind": "document", "artifact": "assets.json", "requires": ["styleframes"], "satisfiedAt": "VERIFIED",
+      "licenseRequired": { "inventoryDirs": ["public"], "mediaExt": ["png", "jpg", "jpeg", "webp", "avif", "gif", "svg", "mp4", "webm", "glb", "gltf", "ktx2", "woff", "woff2", "ttf", "otf", "mp3", "ogg"], "allowedLicenses": ["owned", "client-supplied", "CC0-1.0", "MIT", "Apache-2.0", "OFL-1.1", "CC-BY-4.0", "commercial-license"] } },
+    "impact-analysis": { "kind": "document", "artifact": "impact.md", "requires": ["intake"], "satisfiedAt": "VERIFIED", "riskBased": true,
+      "doc": { "minBytes": 300, "headings": ["Alcance", "Riesgo", "Plan de reversión"] } },
+    "implementation": { "kind": "document", "artifact": "implementation.json", "requires": ["impact-analysis"], "satisfiedAt": "VERIFIED", "commitRequired": true },
+    "technical-qa": { "kind": "auto", "artifact": "run-record.json", "requires": ["implementation"], "satisfiedAt": "VERIFIED", "requiresExecutedTests": true },
+    "independent-review": { "kind": "review", "artifact": "review", "requires": ["technical-qa"], "satisfiedAt": "APPROVED", "rubric": "v10/rubric/rubric.json" },
+    "device-qa": { "kind": "creative", "artifact": "device-qa.md", "requires": ["technical-qa"], "satisfiedAt": "APPROVED",
+      "doc": { "minBytes": 400, "headings": ["Dispositivos físicos", "Resultados", "Defectos"] },
+      "humanDecision": { "scope": "gate:device-qa", "minApprovers": 1 } },
+    "owner-acceptance": { "kind": "approval", "artifact": "approvals/owner-acceptance.json", "requires": ["technical-qa"], "satisfiedAt": "APPROVED",
+      "approval": { "scope": "owner-acceptance", "role": "owner", "bindsTo": ["materialDigest", "humanEvidenceDigest"] } },
+    "publication-authorization": { "kind": "approval", "artifact": "approvals/publication.json", "requires": ["owner-acceptance"], "satisfiedAt": "APPROVED",
+      "approval": { "scope": "publication", "role": "owner", "bindsTo": ["materialDigest", "humanEvidenceDigest"] } }
   },
-  "protection": {
-    "productionApproval": true,
-    "reviewerDistinct": true,
-    "allowMissingEvidence": false,
-    "allowInvalidMetrics": false,
-    "defaultStatus": "BLOCKED"
+  "profiles": {
+    "premium-commercial": { "humanReviewers": 1, "blindReview": false, "extraGates": [] },
+    "signature-studio": { "humanReviewers": 3, "blindReview": true, "extraGates": [] },
+    "cinematic-flagship": { "humanReviewers": 3, "blindReview": true, "extraGates": ["device-qa"] }
   },
-  "profiles": [
-    "premium-commercial",
-    "signature-studio",
-    "cinematic-flagship"
-  ]
+  "trust": {
+    "namespace": "lss-web-v10",
+    "allowedSigners": "v10/trust/allowed_signers",
+    "roles": "v10/trust/roles.json",
+    "pins": "v10/trust/pins.json"
+  }
 }
