@@ -10,8 +10,10 @@ const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok: Boolean(ok), detail: String(detail) }); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail ? '  — ' + detail : '')); };
 const origin = new URL(base).origin;
 
-async function ctxFor(browser, opts = {}) {
+// force: omite el guardián de rendimiento (render por software) para poder verificar el motor sin GPU. Sin force se prueba el guardián.
+async function ctxFor(browser, { force = false, ...opts } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-MX', ...opts });
+  if (force) await ctx.addInitScript(() => { window.__lssForceGL = true; });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('lss-tracking-consent-v2') === null) localStorage.setItem('lss-tracking-consent-v2', 'no'); } catch { /* */ } });
   return ctx;
 }
@@ -19,7 +21,7 @@ async function ctxFor(browser, opts = {}) {
 // ── 1. Camino con motor: carga diferida, sin terceros, avance de cámara, pausa en salas, toma final ──
 {
   const browser = await chromium.launch({ args: GL_ARGS });
-  const ctx = await ctxFor(browser); const page = await ctx.newPage();
+  const ctx = await ctxFor(browser, { force: true }); const page = await ctx.newPage();
   const reqs = []; const errors = [];
   page.on('request', (r) => reqs.push(r.url())); page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -53,6 +55,32 @@ async function ctxFor(browser, opts = {}) {
   await page.click('button.nav-toggle'); await page.click('#menu-movil a[href="#proceso"]'); await page.waitForTimeout(900);
   const hh = await page.evaluate(() => { const h = document.querySelector('#h-proceso').getBoundingClientRect(); return { top: h.top, hdr: document.querySelector('.nav').getBoundingClientRect().bottom }; });
   check('navegación: «Cómo trabajamos» deja el titular visible bajo la cabecera', hh.top >= hh.hdr - 2 && hh.top < 600, JSON.stringify(hh));
+  await browser.close();
+}
+
+// ── 1b. Guardián de rendimiento: con WebGL por software (SwiftShader) el Visor no arranca y la página queda en la secuencia estática ──
+{
+  const browser = await chromium.launch({ args: GL_ARGS });
+  const ctx = await ctxFor(browser); const page = await ctx.newPage();
+  const reqs = []; const errors = [];
+  page.on('request', (r) => reqs.push(r.url())); page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(base + '/', { waitUntil: 'load' });
+  const renderer = await page.evaluate(() => { try { const g = document.createElement('canvas').getContext('webgl'); const e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch { return 'sin-webgl'; } });
+  await page.mouse.wheel(0, 1);
+  await page.waitForFunction(() => document.documentElement.classList.contains('gl-failed'), null, { timeout: 20000 }).catch(() => {});
+  const cls = await page.evaluate(() => [...document.documentElement.classList].filter((c) => /^gl/.test(c)).join(' '));
+  check('guardián: el renderizador de la prueba es por software', /swiftshader|llvmpipe|software/i.test(renderer), renderer.slice(0, 80));
+  check('guardián: con render por software queda gl-failed (sin gl ni gl-able)', cls.split(' ').includes('gl-failed') && !cls.split(' ').includes('gl') && !cls.split(' ').includes('gl-able'), cls);
+  check('guardián: no se descarga Three.js ni el motor', !reqs.some((u) => u.includes('/visor/three-bundle') || u.includes('/visor/engine')));
+  const vis = await page.evaluate(() => ({ stage: getComputedStyle(document.querySelector('.stage')).display, fig: [...document.querySelectorAll('.fig')].filter((f) => getComputedStyle(f).display !== 'none').length, h1: document.querySelector('h1').getBoundingClientRect().height }));
+  check('guardián: secuencia estática con carteles y contenido visibles', vis.stage === 'none' && vis.fig >= 4 && vis.h1 > 20, JSON.stringify(vis));
+  // el teclado no se bloquea: 25 Tab seguidos responden con rapidez
+  const t0 = Date.now();
+  for (let i = 0; i < 25; i++) { await page.keyboard.press('Tab'); }
+  await page.evaluate(() => document.activeElement && document.activeElement.tagName);
+  const ms = Date.now() - t0;
+  check('guardián: 25 pulsaciones de Tab en < 6 s (sin bloqueo del hilo principal)', ms < 6000, ms + ' ms');
+  check('guardián: sin errores ni excepciones', errors.length === 0, errors.slice(0, 3).join(' | '));
   await browser.close();
 }
 

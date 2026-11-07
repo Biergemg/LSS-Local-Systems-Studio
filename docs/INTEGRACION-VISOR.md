@@ -60,3 +60,23 @@ Complementan (no sustituyen) la matriz de `v10/qa`.
 - El texto sobre el lienzo depende de la toma: axe marca `color-contrast` como «incomplete» ahí; hay medición propia de contraste por fotograma (ver informe de la entrega).
 - Dos afirmaciones del texto oficial que no pude verificar contra la oferta interna y se conservaron literales: «calendario conectado con confirmación de la cita» y
   «hasta 10 diagnósticos por semana». Requieren confirmación del titular antes de publicar.
+
+## Guardián de rendimiento (añadido tras la primera corrida V10)
+
+**Hallazgo (hecho medido).** La primera corrida del corredor V10 sobre la integración falló la compuerta de teclado en Chromium: la prueba «el foco avanza con Tab» tardó 53–82 s
+(tiempo máximo 45 s) en 320/390/768/1440 y «el primer Tab ofrece saltar al contenido» falló en 768/1440; en las cuatro corridas V10 anteriores del sitio base esas pruebas tardaron 5–12 s y 2–7 s.
+Repetida con un solo trabajador, la de 390 px pasó en 44,6 s (al límite) y la de 1440 px volvió a fallar: no era saturación por paralelismo. Con WebGL por software (SwiftShader, ≈2 fps en esa máquina)
+cada fotograma ocupa el equipo y las pulsaciones de teclado tardan ~0,7 s en responder.
+
+**Corrección.** `components/ui/VisorStage.tsx` incorpora dos comprobaciones; si alguna se cumple, el Visor no corre y la página queda en la secuencia estática con carteles (la misma ruta que «sin WebGL»):
+1. *Antes de descargar el motor*: si `WEBGL_debug_renderer_info` (o `RENDERER`) coincide con SwiftShader, llvmpipe, softpipe, «software» o «basic render», no se pide Three.js ni el motor (ahorra ≈154 KB gz).
+2. *Con el motor en marcha*: tras 1,5 s se miden los intervalos entre fotogramas mientras el escenario está activo y visible; con ≥ 6 muestras y mediana > 250 ms, o con 24 muestras y mediana > 125 ms (< 8 fps sostenidos), se destruye el motor y se pasa a `gl-failed`.
+
+`window.__lssForceGL = true` (solo pruebas) omite ambas comprobaciones para verificar el motor sin GPU; `tests/integration/visor-integration.mjs` lo usa en el recorrido con motor y prueba el guardián por separado.
+
+**Resultado de la corrección (medido en la misma máquina).** Teclado en Chromium 320/390/768/1440: 12/12 pruebas pasan, 1,2–3,2 s cada una.
+
+**Consecuencias y límites (no ocultar).**
+- Con render por software el visitante ve la secuencia estática, no el Visor. Es un compromiso deliberado: el Visor no puede bloquear lectura, teclado ni contacto.
+- Las pruebas e2e de V10 corren en un navegador sin GPU: por tanto verifican la ruta estática; el motor se verifica con `tests/integration` (forzado). La verificación del Visor en GPU real (móvil y escritorio) sigue siendo **N/D** y debe hacerse con dispositivos reales antes de aprobar.
+- La parte 2 del guardián (umbral de fotogramas) **no tiene prueba automática** en esta máquina (no hay GPU lenta pero real que la ejerza); su umbral es una decisión de ingeniería, no un estándar externo. Un teléfono que sostenga < 8 fps recibirá la secuencia estática.
