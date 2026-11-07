@@ -1,64 +1,84 @@
-# Decisión fundamentada: licencias LGPL de `@img/sharp-*` (libvips)
+# Licencias LGPL de `@img/sharp-*` (libvips) — situación real
 
-**Estado: PROPUESTA TÉCNICA — pendiente de revisión del titular.** El check `licenses` sigue fallando a propósito hasta que un humano
-registre `reviewedBy`/`reviewedAt` en `v10/qa/license-exceptions.json`. Esto **no es asesoría legal** (no soy abogado); es un análisis de
-ingeniería con fuentes y límites declarados.
+**Estado: ANÁLISIS DE INGENIERÍA, no asesoría legal. No se solicita ninguna excepción genérica. No se creó `license-exceptions.json` ni
+`deploy-targets.json`: confirmar la plataforma de despliegue y revisar la licencia son decisiones del titular.**
+El check `licenses` sigue en **FAIL** hasta que el titular las tome (es falta de revisión humana, no una incompatibilidad demostrada).
+Versión 2 (2026-11-07): sustituye al borrador anterior de 14 paquetes. Datos crudos: `v10/evidence/lockfile-optional-inventory.json`.
 
-## 1. Hechos verificados en este repositorio (evidencia de ejecución, grado A para el repo)
+Etiquetas: **H** hecho verificado en este repositorio · **I** inferencia · **Hip** hipótesis · **L** límite de conocimiento.
 
-| Hecho | Cómo se verificó |
+## 1. Hechos del lockfile (H; `package-lock.json` v3, `next@16.2.4`)
+
+| Concepto | Valor |
 |---|---|
-| `sharp@0.34.5` **no es dependencia directa**: llega solo como dependencia opcional de `next@16.2.4`. | `npm ls sharp --all` → `lss-web → next@16.2.4 → sharp@0.34.5`. `package.json` solo declara `next`, `react`, `react-dom` en producción. |
-| El código del sitio **no usa** `next/image`, `next/og` ni `ImageResponse`. | Búsqueda en `app/`, `components/`, `lib/`, `data/`: 0 coincidencias. El resumen de Lighthouse muestra `imageKB = 0`. |
-| El `package-lock.json` lista 27 paquetes `@img/*`/`sharp`, **todos `optional`** y con restricción de plataforma (`os`). 14 declaran LGPL-3.0-or-later (solos o combinados): `@img/sharp-libvips-{darwin,linux,linuxmusl}-*` (10) y `@img/sharp-win32-{arm64,ia32,x64}` y `@img/sharp-wasm32` (4, `Apache-2.0 AND LGPL-3.0-or-later [AND MIT]`). | Lectura del lockfile (`license`, `optional`, `os`). |
-| En esta máquina solo está instalado `@img/sharp-win32-x64` (más `@img/colour`); en un despliegue Linux se instalaría únicamente el par de la plataforma (`linux-x64` + `sharp-libvips-linux-x64`). | Listado de `node_modules/@img`. |
+| Paquetes de producción (no `dev`) | 52 (16 no opcionales, 36 **opcionales**) |
+| `@img/*` | 25 (14 con `LGPL-3.0-or-later`, 11 `Apache-2.0`/`MIT`) |
+| `@next/swc-*` | 8, **todos opcionales**, MIT |
+| `sharp@0.34.5` | `Apache-2.0`; **no es dependencia directa**: llega como dependencia opcional de `next` |
+| Campo `libc` en el lockfile | **ausente** (`null`); glibc/musl solo se distinguen por el nombre (`…linuxmusl-…`, `…-gnu`, `…-musl`) |
+| Instalado en esta máquina | `@img/sharp-win32-x64` y `@img/colour` (más `@next/swc-win32-x64-msvc`) |
+| `next/image`, `next/og`, `ImageResponse` en `app/`, `components/`, `lib/`, `data/` | 0 coincidencias; Lighthouse: `imageKB = 0` |
 
-**Consecuencia:** el check de licencias cuenta como “producción” todos los paquetes opcionales de todas las plataformas, aunque en un
-despliegue real se instale uno solo. Es conservador a propósito (la plataforma de despliegue no es conocida por el verificador).
+## 2. Exposición real por plataforma de despliegue (H, derivado del lockfile)
 
-## 2. Qué exige realmente la LGPL (fuente: texto SPDX de LGPL-3.0-or-later, grado A; consultado en esta sesión)
+Cada plataforma instala **exactamente un** paquete LGPL; las otras 13 entradas LGPL del lockfile no se instalan en ella.
 
-* Las obligaciones de la sección 4 (“Combined Works”) se activan al **transmitir (convey)** un *Combined Work*: aviso destacado de que se usa la
-  biblioteca, copia de la GPL y de la LGPL, y — según el caso — entregar la fuente mínima correspondiente **o** usar un mecanismo de biblioteca
-  compartida adecuado (la persona usuaria puede sustituir la biblioteca por una versión modificada compatible).
-* La LGPL **no prohíbe el uso comercial** ni obliga a liberar el código propio de la aplicación (“Application”) si no se combina de forma que
-  la convierta en obra derivada de la biblioteca; permite transmitir el Combined Work “bajo términos de su elección” siempre que no se restrinja
-  la modificación de la biblioteca ni su ingeniería inversa para depurar tales modificaciones.
-* La sección 2 solo afecta si **se modifica** la biblioteca y se transmite la versión modificada.
-* *Límite de conocimiento declarado:* la definición de “convey” (GPLv3 §0: la mera interacción de usuarios a través de una red, sin
-  transferir una copia, no es transmitir) la recuerdo del texto de GPLv3, que la LGPLv3 incorpora por referencia; **no pude re-verificarla en
-  esta sesión** (gnu.org bloquea la lectura automatizada por robots.txt). Debe confirmarla quien revise.
-* `sharp` y sus binarios `@img/*` se distribuyen en paquetes npm separados; la propia documentación de `sharp-libvips` indica que las bibliotecas
-  compartidas del tarball se publican bajo licencias “compatibles con Apache 2.0” y remite a `THIRD-PARTY-NOTICES.md` del repositorio para el detalle.
-
-## 3. Aplicación a este proyecto (inferencia, no hecho)
-
-| Escenario | ¿Se transmite una copia de libvips a terceros? | Obligaciones LGPL probables |
+| Objetivo (npm: os / cpu / libc) | Paquete LGPL que se instalaría | Licencia declarada |
 |---|---|---|
-| Sitio servido desde un hosting (p. ej. Vercel): los visitantes reciben HTML/CSS/JS, **no** binarios de libvips; el optimizador de imágenes de Next (que usa sharp) ni siquiera se ejecuta porque no hay `next/image`. | No (hipótesis: el proveedor de hosting actúa como infraestructura propia del titular, no como tercero receptor) | Ninguna obligación de transmisión activa; conservar avisos de licencia incluidos en los paquetes. |
-| Se entrega el código fuente + `node_modules`/imagen de contenedor a un cliente o tercero. | Sí | Aviso, copia de LGPL/GPL, y permitir sustituir la biblioteca (ya cumplido por usar paquetes npm reemplazables, enlazado dinámico, sin modificar libvips). |
-| Se modifica libvips o se vendoriza un binario propio. | Sí | Aplican §2/§4 completas; **fuera de alcance** de esta decisión. |
+| linux / x64 / glibc | `@img/sharp-libvips-linux-x64` (+ `@img/sharp-linux-x64`, Apache-2.0) | LGPL-3.0-or-later |
+| linux / x64 / musl | `@img/sharp-libvips-linuxmusl-x64` | LGPL-3.0-or-later |
+| linux / arm64 / glibc · musl | `@img/sharp-libvips-linux-arm64` · `…linuxmusl-arm64` | LGPL-3.0-or-later |
+| darwin / arm64 · x64 | `@img/sharp-libvips-darwin-arm64` · `…-darwin-x64` | LGPL-3.0-or-later |
+| win32 / x64 (esta máquina) | `@img/sharp-win32-x64` | Apache-2.0 AND LGPL-3.0-or-later |
+| win32 / arm64 · ia32 | `@img/sharp-win32-arm64` · `@img/sharp-win32-ia32` | Apache-2.0 AND LGPL-3.0-or-later |
+| wasm32 | `@img/sharp-wasm32` | Apache-2.0 AND LGPL-3.0-or-later AND MIT |
+| linux arm · ppc64 · riscv64 · s390x | `@img/sharp-libvips-linux-<cpu>` | LGPL-3.0-or-later |
 
-## 4. Decisión propuesta
+**Consecuencia:** pedir una excepción para «los 14 paquetes» sería **injustificado**: para un único objetivo basta una excepción de **un** paquete.
+El borrador anterior (`license-exceptions.proposed.json`, 14 paquetes) se **retira** en esta versión.
 
-1. **Aceptar** como excepción revisada, con condiciones, los 14 paquetes LGPL listados (opcionales, binarios sin modificar, enlazado dinámico por
-   paquete npm reemplazable). Propuesta en `v10/qa/license-exceptions.proposed.json` (NO leída por el verificador hasta que el titular la
-   mueva a `license-exceptions.json` y complete `reviewedBy`/`reviewedAt`).
-2. **Condiciones de vigencia** (si cualquiera cambia, la excepción deja de ser válida y hay que revisarla): (a) no se modifica libvips ni se
-   vendoriza; (b) no se entrega `node_modules` ni imágenes de contenedor a terceros sin incluir los avisos y la LGPL/GPL; (c) cambios de versión
-   mayor de `sharp`/`@img/*` se revisan de nuevo; (d) si se empieza a usar `next/image`, se reconfirma el escenario.
-3. **Endurecimiento opcional** (decisión del titular, no aplicado): `images: { unoptimized: true }` en `next.config.ts` garantizaría que `sharp`
-   nunca se cargue en ejecución mientras no se necesite el optimizador.
-4. Si el titular prefiere eliminar el riesgo por completo, la alternativa técnica es no instalar los opcionales (`npm ci --omit=optional` en el
-   despliegue), con la verificación correspondiente de que el build y el optimizador no los requieren.
+## 3. Corrección de falso positivo implementada (CORREGIDO, local; pruebas T38 y T39)
 
-## 5. Qué NO hace este documento
+`v10/qa/scripts/check-licenses.mjs` admite un alcance por plataforma **solo si el titular lo confirma**:
+`v10/qa/deploy-targets.json` con `{confirmedBy, confirmedAt, targets:[{os,cpu,libc?}]}`.
 
-No sustituye una revisión legal; no aprueba la excepción; no cambia el resultado del check. El resultado de `licenses` en el QA real es
-**FAIL por falta de aprobación humana**, no por una incompatibilidad demostrada.
+* Sin archivo, JSON inválido, `confirmedBy` vacío o sin `confirmedAt`/`targets` ⇒ se evalúan **todas** las plataformas (comportamiento anterior) y se avisa.
+* Con objetivos válidos, los paquetes **opcionales** que no aplican a ningún objetivo salen del alcance; los no opcionales y los opcionales sin
+  restricción de plataforma siempre cuentan; sin `libc` declarada se cuentan glibc y musl (conservador).
+* Una licencia no permitida **dentro** del alcance sigue exigiendo una excepción con `reviewedBy`, `reviewedAt` y `rationale`. El alcance nunca aprueba.
+* *Límite:* ni `deploy-targets.json` ni `license-exceptions.json` están firmados criptográficamente; un actor con control del repositorio podría
+  fabricarlos. La frontera de confianza es la revisión humana del commit y los pins firmados (cambiar `check-licenses.mjs` queda como deriva de pins
+  hasta que el titular los firme).
+
+## 4. Retractación de una recomendación previa
+
+El borrador anterior sugería `npm ci --omit=optional`. **Es insegura**: los 8 `@next/swc-*` (compilador nativo de Next) también son opcionales (H, lockfile).
+Omitir todos los opcionales puede impedir el build; no se probó, por lo que queda como **Hip de riesgo alto: no recomendada**.
+
+## 5. Qué exige la LGPL (texto primario) y cómo se aplica aquí
+
+* Las obligaciones de la sección 4 de LGPL-3.0 (*Combined Works*) se activan al **transmitir (convey)** una obra combinada. GPL-3.0 §0 (que LGPL-3.0
+  incorpora por referencia), verificado en esta sesión en una copia textual de la licencia: *«To "convey" a work means any kind of propagation that
+  enables other parties to make or receive copies. Mere interaction with a user through a computer network, with no transfer of a copy, is not
+  conveying.»* (grado A/B para el texto; la interpretación es **I**). Esto cierra el límite de conocimiento del borrador anterior.
+* **I**: servir HTML/CSS/JS a visitantes desde un hosting **no transmite** copias de libvips a los visitantes. **Hip**: el proveedor de hosting actúa
+  como infraestructura del titular y no como tercero receptor; depende del contrato y del proveedor. **L**: no puedo confirmarlo jurídicamente.
+* Sí se transmitiría si se entrega a un cliente/tercero el árbol `node_modules`, una imagen de contenedor o un binario con libvips: entonces aplican
+  aviso, copia de LGPL/GPL y posibilidad de sustitución de la biblioteca (los paquetes npm son reemplazables y enlazan dinámicamente; sin modificar).
+* Modificar o vendorizar libvips queda fuera de esta decisión.
+
+## 6. Qué se pide al titular (REQUIERE TITULAR)
+
+1. **Confirmar la(s) plataforma(s) de despliegue** (os/cpu/libc) y crear `v10/qa/deploy-targets.json` con su nombre y fecha.
+2. Con eso, decidir **una** excepción por paquete realmente instalado (p. ej. un solo `@img/sharp-libvips-*`), con `rationale`, `reviewedBy` y
+   `reviewedAt`, en `v10/qa/license-exceptions.json`. Condiciones de vigencia: no modificar libvips; no entregar `node_modules`/imagen a terceros sin
+   avisos; revisar de nuevo ante cambio mayor de `sharp`/`@img/*` o si se empieza a usar `next/image`.
+3. Opcional: `images: { unoptimized: true }` en `next.config.ts` evita que el optimizador de imágenes cargue sharp en ejecución (no elimina el paquete instalado).
+4. Si el sitio se entrega empaquetado a terceros, consultar a una persona con competencia legal antes de decidir.
 
 ## Fuentes
 
-* SPDX — texto LGPL-3.0-or-later (secciones 0, 2, 4): https://spdx.org/licenses/LGPL-3.0-or-later.html (grado A).
-* Repositorio `lovell/sharp-libvips` (README: licencias del script y de las bibliotecas): https://github.com/lovell/sharp-libvips (grado A, oficial).
-* Documentación de instalación de sharp (binarios precompilados, libvips global opcional): https://sharp.pixelplumbing.com/install (grado A; no trata licencias).
+* SPDX, LGPL-3.0-or-later: https://spdx.org/licenses/LGPL-3.0-or-later.html (A).
+* Texto de GPL-3.0 §0 (copia textual): https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/refs/heads/release-R96-14268.B/LICENSES/GPL-3.0-only.txt (A/B, copia).
+* `lovell/sharp-libvips`: https://github.com/lovell/sharp-libvips (A). Instalación de sharp: https://sharp.pixelplumbing.com/install (A).
+* Datos del repositorio: `package-lock.json`, `v10/evidence/lockfile-optional-inventory.json`.

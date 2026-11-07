@@ -2,7 +2,8 @@
 // firmas SSH reales con claves desechables) y afirma el CÓDIGO de bloqueo y la capa de confianza donde ocurre.
 // Los ataques que un único actor con control de código+ejecutor+archivos locales puede hacer sin detección local se prueban
 // como "límite documentado": se afirma que el RELEASE sigue bloqueado en la frontera de confianza (CI/humano), no que se detecte la falsificación.
-import { writeFileSync, readFileSync, mkdirSync, rmSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sha256, readJson, canonical } from '../lib/util.mjs';
 import { blobDigest } from '../lib/git.mjs';
@@ -18,10 +19,18 @@ const _sp_ = _sp;
 const results = [];
 const fixtures = [];
 const mk = (o) => { const f = makeFixture(o); fixtures.push(f); return f; };
+// Modo de pruebas de mutación (solo para evaluar la suite contra copias mutadas del verificador; el resto del tiempo estas variables no existen):
+// V10_ONLY="T01,T12" ejecuta solo esas pruebas; V10_FAILFAST=1 termina con código 1 en el primer fallo. Ambos modos NO escriben adversarial-results.json.
+const ONLY = process.env.V10_ONLY ? new Set(process.env.V10_ONLY.split(',').map((s) => s.trim())) : null;
+const FAILFAST = process.env.V10_FAILFAST === '1';
 async function t(id, attack, title, boundary, fn) {
+  if (ONLY && !ONLY.has(id)) return;
   const t0 = Date.now();
   try { const detail = await fn(); results.push({ id, attack, title, boundary, pass: true, ms: Date.now() - t0, observed: detail ?? null }); console.log(`PASS ${id} [ataque ${attack}] ${title}`); }
-  catch (e) { results.push({ id, attack, title, boundary, pass: false, error: e.message }); console.log(`FAIL ${id} [ataque ${attack}] ${title}\n     ${e.message}`); }
+  catch (e) {
+    results.push({ id, attack, title, boundary, pass: false, error: e.message }); console.log(`FAIL ${id} [ataque ${attack}] ${title}\n     ${e.message}`);
+    if (FAILFAST) { for (const f of fixtures) { try { f.cleanup(); } catch { /* limpieza best-effort */ } } process.exit(1); }
+  }
 }
 const eq = (a, b, m = 'valor') => { if (a !== b) throw new Error(`${m}: esperado ${JSON.stringify(b)}, obtenido ${JSON.stringify(a)}`); return a; };
 const has = (arr, code, m = 'códigos') => { if (!arr.some((x) => x.includes(code))) throw new Error(`${m}: falta ${code} en ${JSON.stringify(arr)}`); return code; };
@@ -217,7 +226,7 @@ await t('T16a', '—', 'Archivos generados (next-env.d.ts, *.tsbuildinfo) NO ens
   const f = mk(); writeFileSync(join(f.dir, 'next-env.d.ts'), '// gen\n'); writeFileSync(join(f.dir, 'tsconfig.tsbuildinfo'), '{}');
   const id = f.newRun(); f.hotfixDocs(id); const r = f.runQa(id); eq(r.status, 0, 'runner con archivos generados presentes'); return 'runner ejecutó';
 });
-await t('T16b', '—', 'Cambio material sin confirmar SÍ bloquea runner y verificador', 'política de árbol limpio', () => {
+await t('T16b', '—', 'Cambio material sin confirmar SÍ bloquea el RUNNER (el verificador se prueba en T43)', 'política de árbol limpio', () => {
   const f = mk(); const id = f.newRun(); f.hotfixDocs(id); writeFileSync(join(f.dir, 'app', 'page.tsx'), 'export default function Page(){return <b>sucio</b>}\n');
   const r = f.runQa(id); eq(r.status, 3, 'runner debe negarse'); has([r.stderr], 'WORKTREE_DIRTY'); return 'runner rechazó';
 });
@@ -368,10 +377,95 @@ await t('T37', 17, 'Efecto Goodhart: relajar un umbral del presupuesto de rendim
   const id = legitHotfix(f); const r = f.derive(id); has(gate(r, 'publication-authorization').reasons, 'VERIFIER_PINS_DRIFT'); has(gate(r, 'publication-authorization').reasons, 'qa.config.json'); notAuthorized(r); return gate(r, 'publication-authorization').reasons[0].slice(0, 140);
 });
 
+// ───────────────────────── Licencias: alcance por plataforma (ronda 3) ─────────────────────────
+// El alcance por plataforma reduce falsos positivos de `licenses`, pero NO puede convertirse en una vía para aprobar: sin objetivos confirmados
+// por el titular (confirmedBy+confirmedAt) se evalúan todas las plataformas, y una licencia no permitida en alcance sigue exigiendo excepción humana.
+const LIC_LOCK = {
+  'node_modules/a': { version: '1.0.0', license: 'MIT' },
+  'node_modules/@img/sharp-libvips-linux-x64': { version: '1.2.4', license: 'LGPL-3.0-or-later', optional: true, os: ['linux'], cpu: ['x64'] },
+  'node_modules/@img/sharp-libvips-linuxmusl-x64': { version: '1.2.4', license: 'LGPL-3.0-or-later', optional: true, os: ['linux'], cpu: ['x64'] },
+  'node_modules/@img/sharp-libvips-darwin-arm64': { version: '1.2.4', license: 'LGPL-3.0-or-later', optional: true, os: ['darwin'], cpu: ['arm64'] },
+  'node_modules/@img/sharp-win32-x64': { version: '0.34.5', license: 'Apache-2.0 AND LGPL-3.0-or-later', optional: true, os: ['win32'], cpu: ['x64'] },
+};
+function runLic(files = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'v10lic-'));
+  try {
+    mkdirSync(join(dir, 'v10', 'qa'), { recursive: true });
+    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { '': { name: 'x' }, ...LIC_LOCK } }));
+    for (const [rel, content] of Object.entries(files)) writeFileSync(join(dir, rel), typeof content === 'string' ? content : JSON.stringify(content));
+    const r = _sp(process.execPath, [join(REAL, 'v10', 'qa', 'scripts', 'check-licenses.mjs')], { cwd: dir, encoding: 'utf8' });
+    return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+const failing = (out) => out.split('\n').filter((l) => /requiere excepción revisada/.test(l)).map((l) => l.split(':')[0]);
+await t('T38', 18, 'Alcance por plataforma a prueba de atajos: sin objetivos confirmados (o con archivo inválido) se evalúan TODAS las plataformas', 'check-licenses fail-closed', () => {
+  const base = runLic(); eq(base.code, 1, 'sin deploy-targets'); eq(failing(base.out).length, 4, 'los 4 paquetes LGPL cuentan');
+  const noConfirm = runLic({ 'v10/qa/deploy-targets.json': { targets: [{ os: 'linux', cpu: 'x64', libc: 'glibc' }] } });
+  eq(noConfirm.code, 1, 'sin confirmedBy/confirmedAt'); eq(failing(noConfirm.out).length, 4, 'no reduce el alcance'); has([noConfirm.out], 'AVISO');
+  const broken = runLic({ 'v10/qa/deploy-targets.json': '{ no es json' }); eq(broken.code, 1, 'JSON inválido'); eq(failing(broken.out).length, 4, 'no reduce el alcance');
+  const emptyBy = runLic({ 'v10/qa/deploy-targets.json': { confirmedBy: '  ', confirmedAt: '2026-11-07', targets: [{ os: 'linux', cpu: 'x64' }] } });
+  eq(emptyBy.code, 1, 'confirmedBy vacío'); eq(failing(emptyBy.out).length, 4, 'no reduce el alcance'); return failing(base.out);
+});
+await t('T39', 19, 'Con objetivos confirmados solo cuentan los paquetes aplicables, y la LGPL en alcance sigue exigiendo excepción revisada por un humano', 'check-licenses alcance + excepción humana', () => {
+  const tg = { confirmedBy: 'Titular de prueba', confirmedAt: '2026-11-07T00:00:00Z', targets: [{ os: 'linux', cpu: 'x64', libc: 'glibc' }] };
+  const r1 = runLic({ 'v10/qa/deploy-targets.json': tg });
+  eq(r1.code, 1, 'la LGPL en alcance NO se aprueba sola'); eq(failing(r1.out).join(','), '@img/sharp-libvips-linux-x64', 'solo el paquete de la plataforma objetivo (no musl, darwin ni win32)');
+  const noLibc = runLic({ 'v10/qa/deploy-targets.json': { ...tg, targets: [{ os: 'linux', cpu: 'x64' }] } });
+  eq(failing(noLibc.out).length, 2, 'sin libc declarada se cuentan glibc y musl (conservador)');
+  const exc = (extra) => ({ exceptions: [{ package: '@img/sharp-libvips-linux-x64', license: 'LGPL-3.0-or-later', rationale: 'prueba', ...extra }] });
+  const r2 = runLic({ 'v10/qa/deploy-targets.json': tg, 'v10/qa/license-exceptions.json': exc({}) }); eq(r2.code, 1, 'excepción sin reviewedBy/reviewedAt no cuenta');
+  const r3 = runLic({ 'v10/qa/deploy-targets.json': tg, 'v10/qa/license-exceptions.json': exc({ reviewedBy: 'Titular de prueba', reviewedAt: '2026-11-07' }) });
+  eq(r3.code, 0, 'con excepción humana completa para ese único paquete pasa'); has([r3.out], 'LICENSES OK'); has([r3.out], '3 opcionales fuera de alcance');
+  const r4 = runLic({ 'v10/qa/license-exceptions.json': exc({ reviewedBy: 'Titular de prueba', reviewedAt: '2026-11-07' }) }); eq(r4.code, 1, 'la excepción de 1 paquete no cubre las demás plataformas si no hay objetivos confirmados');
+  return r3.out.trim().slice(0, 200);
+});
+
+// ───────────────────────── Huecos revelados por las pruebas de mutación (ronda 3; v10/evidence/mutation) ─────────────────────────
+// M03/M06/M08 sobrevivieron a la suite de 56 pruebas: ninguna ejercía estas ramas por separado. Estas pruebas cierran los huecos; no cambian el verificador.
+await t('T40', 5, 'Principal con rol owner que figura como constructor en el manifiesto no puede aprobar su propio trabajo (SIGNER_IS_BUILDER)', 'separación de funciones por identidad del constructor', () => {
+  const f = mk(); const id = f.newRun({ builder: 'owner-t' }); f.hotfixDocs(id); const q = f.runQa(id); eq(q.status, 0, 'el runner no depende del constructor');
+  const r = f.derive(id); f.approve(id, r, 'owner-acceptance', 'approvals/owner-acceptance.json', 'owner-t'); const r2 = f.derive(id);
+  has(gate(r2, 'owner-acceptance').reasons, 'SIGNER_IS_BUILDER'); notAuthorized(r2);
+  const ok = legitHotfix(f); eq(f.derive(ok).release.publication, 'AUTHORIZED', 'control: con otro constructor el mismo titular sí puede aprobar'); return gate(r2, 'owner-acceptance').reasons[0];
+});
+await t('T41', 2, 'pins.json presente pero con firma inválida (clave ajena, rol incorrecto o ausente) queda UNSIGNED, no aceptado', 'pins firmados por el titular', async () => {
+  const { pinsStatus, pinsStatement } = await import('../lib/pins.mjs');
+  const f = mk(); const commit = f.g('rev-parse', 'HEAD'); const st = pinsStatement(f.dir, commit); const contract = f.contract();
+  const status = (signature) => pinsStatus({ root: f.dir, contract, commit, trustRef: 'main', pinsText: JSON.stringify({ statement: st, signature }) });
+  const a = status(f.sign('outsider', st)); eq(a.state, 'UNSIGNED', 'clave fuera de allowed_signers'); has([a.reason], 'SIGNER_UNKNOWN');
+  const b = status(f.sign('builder-t', st)); eq(b.state, 'UNSIGNED', 'clave conocida pero sin rol owner'); has([b.reason], 'ROLE_MISSING');
+  const c = status(''); eq(c.state, 'UNSIGNED', 'firma vacía'); has([c.reason], 'SIGNATURE_MALFORMED');
+  const tampered = pinsStatus({ root: f.dir, contract, commit, trustRef: 'main', pinsText: JSON.stringify({ statement: { ...st, files: { ...st.files, 'v10/lib/trust.mjs': '0'.repeat(64) } }, signature: f.sign('owner-t', st) }) });
+  eq(tampered.state, 'UNSIGNED', 'declaración alterada después de firmar'); has([tampered.reason], 'SIGNATURE_INVALID');
+  const good = status(f.sign('owner-t', st)); eq(good.state, 'SIGNED', 'control positivo: firma del titular'); return { a: a.reason, b: b.reason, c: c.reason, tampered: tampered.reason };
+});
+await t('T42', 7, 'Digest de material del registro de QA falsificado (cadena y hashes recalculados): QA_MATERIAL_DIGEST_FORGED', 'vinculación a árbol material', () => {
+  const id = legitHotfix(A, { approve: false });
+  A.rewriteRecord(id, (rec) => { rec.materialDigest = { ...(rec.materialDigest || {}), digest: 'f'.repeat(64) }; });
+  const r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'QA_MATERIAL_DIGEST_FORGED'); eq(gate(r, 'technical-qa').state, 'BLOCKED'); return gate(r, 'technical-qa').reasons[0];
+});
+
+await t('T43', '—', 'El VERIFICADOR (no solo el runner) rechaza un QA cuando el árbol material está sucio al verificar (WORKTREE_DIRTY); T16b solo cubría el runner', 'política de árbol limpio', () => {
+  const f = mk(); const id = f.newRun(); f.hotfixDocs(id); eq(f.runQa(id).status, 0, 'QA con árbol limpio');
+  const clean = f.derive(id); if ((gate(clean, 'technical-qa').reasons || []).some((x) => x.includes('WORKTREE_DIRTY'))) throw new Error('control: árbol limpio no debe reportar WORKTREE_DIRTY');
+  writeFileSync(join(f.dir, 'app', 'page.tsx'), 'export default function Page(){return <b>sucio tras el QA</b>}\n');
+  const dirty = f.derive(id); has(gate(dirty, 'technical-qa').reasons, 'WORKTREE_DIRTY'); eq(gate(dirty, 'technical-qa').state, 'BLOCKED'); notAuthorized(dirty);
+  const waived = f.derive(id, { allowDirty: true }); if ((gate(waived, 'technical-qa').reasons || []).some((x) => x.includes('WORKTREE_DIRTY'))) throw new Error('allowDirty explícito debe omitir solo esta comprobación');
+  return gate(dirty, 'technical-qa').reasons[0];
+});
+
+await t('T44', 3, 'Con --require-ci (requireCi) un QA de procedencia LOCAL queda BLOQUEADO (QA_CI_ATTESTATION_REQUIRED); sin la bandera sigue verificable', 'atestación de CI exigida', () => {
+  const { spawnSync } = await_free_spawn(); const f = mk(); const id = legitHotfix(f, { approve: false });
+  const free = f.derive(id); if ((gate(free, 'technical-qa').reasons || []).some((x) => x.includes('QA_CI_ATTESTATION_REQUIRED'))) throw new Error('sin requireCi no debe exigirse CI');
+  const strict = f.derive(id, { requireCi: true }); has(gate(strict, 'technical-qa').reasons, 'QA_CI_ATTESTATION_REQUIRED'); eq(gate(strict, 'technical-qa').state, 'BLOCKED');
+  const cli = (extra) => spawnSync(process.execPath, [join(f.dir, 'v10', 'scripts', 'verify-run.mjs'), id, '--root', f.dir, '--require', 'technical', ...extra], { encoding: 'utf8' });
+  eq(cli([]).status, 0, 'CLI sin --require-ci'); eq(cli(['--require-ci']).status, 1, 'CLI con --require-ci rechaza la procedencia local'); return gate(strict, 'technical-qa').reasons[0];
+});
+
 for (const f of fixtures) f.cleanup();
 const pass = results.filter((r) => r.pass).length;
 const outDir = join(REAL, 'v10', 'evidence'); mkdirSync(outDir, { recursive: true });
 const summary = { schema: 'lss-web-v10/adversarial-results/1', generatedAt: new Date().toISOString(), node: process.version, platform: process.platform, total: results.length, passed: pass, failed: results.length - pass, results };
-writeFileSync(join(outDir, 'adversarial-results.json'), JSON.stringify(summary, null, 2) + '\n');
+if (!ONLY) writeFileSync(join(outDir, 'adversarial-results.json'), JSON.stringify(summary, null, 2) + '\n');
 console.log(`\nADVERSARIAL: ${pass}/${results.length} pruebas con resultado esperado`);
 process.exit(pass === results.length ? 0 : 1);
