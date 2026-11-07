@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LSS · Dirección C · Luz encendida</title>
+<style>
+/* Fuentes autoalojadas (SIL OFL 1.1), paquetes fontsource 5.3.0 */
+@font-face{font-family:'Newsreader';src:url(../fonts/newsreader-latin-standard-normal.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:'Inter Tight';src:url(../fonts/inter-tight-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+/* Dirección C — Luz encendida.
+   Concepto: "Local" literalmente. Una ciudad de noche donde casi todas las luces están encendidas pero casi ninguna dice qué hace.
+   El visitante busca con una luz, igual que su cliente: encuentra, entiende, escribe y agenda. El color es el estado:
+   frío y apagado = no se entiende; ámbar = se entiende y se puede escribir. Una sola interacción: mover la luz (o tocar).
+   Canvas 2D (sin WebGL: la profundidad es extrusión a 45°). Todo el texto vive en el DOM. */
+:root{
+  --night:#060a12; --night2:#0b111d; --panel:#0a101b; --line:#243048; --grid:#0f1627;
+  --fg:#eef1f7; --fg2:#aab5ca; --amber:#ffc766; --amber2:#ffe2a8; --amber-ink:#1a1205;
+  --serif:'Newsreader',Georgia,'Times New Roman',serif;
+  --body:'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --gut:max(16px,env(safe-area-inset-left,0px)); --gutr:max(16px,env(safe-area-inset-right,0px));
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{background:var(--night);color:var(--fg);font:400 17px/1.55 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+ul,ol{list-style:none}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.skip{position:fixed;left:12px;top:-80px;background:var(--amber);color:var(--amber-ink);padding:12px 16px;z-index:100;font-weight:700}
+.skip:focus{top:12px}
+.wrap{max-width:1200px;margin:0 auto;padding-left:var(--gut);padding-right:var(--gutr)}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:62px;gap:12px}
+header.top svg{height:26px;width:auto;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 22px;background:var(--amber);color:var(--amber-ink);font:700 16px var(--body);border:2px solid var(--amber);text-decoration:none;transition:background-color .15s linear,color .15s linear}
+.btn:hover{background:var(--amber2);border-color:var(--amber2)}
+.btn.alt{background:transparent;color:var(--fg);border-color:var(--fg2)}
+.btn.alt:hover{background:var(--fg);color:var(--night);border-color:var(--fg)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+/* Escena: panel + ciudad */
+.stage{display:grid;grid-template-columns:calc(max(0px,(100vw - 1200px)/2) + 460px) minmax(0,1fr);min-height:min(88vh,780px);border-bottom:1px solid var(--line)}
+.panel{background:var(--panel);padding:34px 24px 34px calc(max(0px,(100vw - 1200px)/2) + var(--gut));display:flex;flex-direction:column;gap:18px;border-right:1px solid var(--line);position:relative;z-index:2}
+.city{position:relative;min-height:420px;background:var(--night);touch-action:manipulation;cursor:crosshair}
+.city canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hudmini{position:absolute;left:14px;bottom:12px;font:500 12px var(--body);color:var(--fg2);background:rgba(6,10,18,.82);padding:6px 10px;border:1px solid var(--line);max-width:calc(100% - 28px)}
+.eyebrow{font:500 13px var(--body);color:var(--fg2)}
+.eyebrow b{color:var(--amber);font-weight:700}
+h1,h2.s{font:300 clamp(38px,4.6vw,60px)/1.02 var(--serif);letter-spacing:-.02em;text-wrap:balance;font-variation-settings:"opsz" 72}
+h2.s{font-size:clamp(36px,4vw,52px)}
+.copy{color:var(--fg2);max-width:42ch}
+.inst{border-left:3px solid var(--amber);padding-left:14px;color:var(--fg);max-width:42ch}
+.status{min-height:48px;font:500 14px/1.4 var(--body);color:var(--amber2)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.card{border:1px solid var(--line);background:var(--night2);padding:16px;display:grid;gap:10px;font-size:15px}
+.card .r{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.card .r:last-of-type{border-bottom:0;padding-bottom:0}
+.card .r em{font-style:normal;color:var(--amber2)}
+.card small{color:var(--fg2);font-size:12px}
+.bubble{background:#1d2a44;border:1px solid #33466d;padding:12px 14px;font:500 14px/1.45 var(--body);overflow-wrap:anywhere}
+.cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cal span{font:500 11px var(--body);color:var(--fg2);text-align:center}
+.cal i{height:30px;border:1px solid var(--line)}
+.cal i.sel{background:var(--amber);border-color:var(--amber)}
+.ok{display:flex;gap:10px;align-items:center;font-weight:700}
+.ok::before{content:"";width:12px;height:12px;background:var(--amber)}
+.dots{display:flex;gap:8px;margin-top:auto}
+.dots i{width:28px;height:4px;background:var(--line)}
+.dots i.on{background:var(--amber)}
+
+/* Contenido */
+section.pg{padding:84px var(--gutr) 84px var(--gut);border-bottom:1px solid var(--line)}
+h2.big{font:300 clamp(34px,5vw,60px)/1.02 var(--serif);letter-spacing:-.02em;text-wrap:balance;max-width:20ch;margin-bottom:34px;font-variation-settings:"opsz" 72}
+.rows{border-top:1px solid var(--fg2)}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.3fr);gap:6px 28px;padding:22px 0;border-bottom:1px solid var(--line)}
+.row .n{color:var(--amber);font:500 14px var(--body);padding-top:6px}
+.row h3{font:400 26px/1.1 var(--serif)}
+.row p{color:var(--fg2)}
+.note{margin-top:20px;color:var(--fg2);max-width:62ch}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--amber)}
+.step{padding:22px 22px 8px 0}
+.step b{display:block;font:400 24px/1.1 var(--serif);margin-bottom:10px}
+.step p{color:var(--fg2)}
+.assure{margin-top:30px;display:grid;gap:8px}
+.assure li{display:flex;gap:12px}.assure li::before{content:"";flex:none;width:10px;height:10px;background:var(--amber);margin-top:9px}
+.cta p.d{color:var(--fg2);max-width:56ch;margin-bottom:24px}
+.micro{margin-top:16px;color:var(--fg2);font-size:14px;max-width:60ch}
+footer{padding:40px var(--gutr) 90px var(--gut);color:var(--fg2);font-size:14px}
+footer .wrap{display:grid;gap:8px;padding:0}
+
+@media (max-width:900px){
+  .stage{grid-template-columns:1fr;grid-template-rows:auto auto;min-height:0}
+  .city{order:-1;height:42svh;min-height:300px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+  .panel{border-right:0;padding:24px var(--gutr) 40px var(--gut)}
+  .row{grid-template-columns:44px minmax(0,1fr)}.row p{grid-column:2}
+  .steps{grid-template-columns:1fr}.step{padding-right:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#panel">Ir al contenido de la escena</a>
+<header class="top"><div class="wrap">
+  <a href="#" aria-label="LSS — Local Systems Studio, inicio">
+    <svg viewBox="0 0 480 80" fill="none" aria-hidden="true" focusable="false">
+      <path d="M 4 28 L 4 4 L 28 4" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square"/><path d="M 52 4 L 76 4 L 76 28" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square"/><path d="M 4 52 L 4 76 L 28 76" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square"/><path d="M 52 76 L 76 76 L 76 52" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square"/>
+      <line x1="4" y1="38" x2="60" y2="38" stroke="#FFC766" stroke-width="6" stroke-linecap="square"/><line x1="60" y1="38" x2="60" y2="60" stroke="#FFC766" stroke-width="6" stroke-linecap="square"/>
+      <text x="100" y="56" font-family="'Inter Tight',sans-serif" font-weight="700" font-size="44" fill="#FFFFFF" letter-spacing="4">LSS</text>
+      <line x1="218" y1="12" x2="218" y2="68" stroke="#6E6E6E" stroke-width="1"/>
+      <text x="234" y="28" font-family="'Inter Tight',sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="3">LOCAL</text><text x="234" y="45" font-family="'Inter Tight',sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="3">SYSTEMS</text><text x="234" y="62" font-family="'Inter Tight',sans-serif" font-size="10" fill="#FFFFFF" letter-spacing="3">STUDIO</text>
+    </svg>
+  </a>
+  <a class="btn" href="#diagnostico">Pedir diagnóstico</a>
+</div></header>
+
+<main>
+<section class="stage" aria-label="Una ciudad de noche: cómo te encuentran, te entienden, te escriben y agendan">
+  <div class="panel" id="panel" aria-live="polite">
+    <!-- 0 · entrada -->
+    <div data-ch="0" class="chp">
+      <h1>Que te encuentren, te entiendan y puedan agendar.</h1>
+      <p class="copy" style="margin-top:18px">Revisamos cómo te encuentra, te entiende y te contacta quien aún no te conoce, y lo dejamos listo: sitio, ficha de Google, WhatsApp, agenda y correo, a tu nombre.</p>
+      <div class="acts" style="margin-top:22px"><button type="button" class="btn" data-go="1">Entrar a la ciudad</button><a class="btn alt" href="#diagnostico">Pedir mi diagnóstico</a></div>
+      <p class="copy" style="margin-top:18px;font-size:14px">Diagnóstico sin costo · Respuesta por WhatsApp · Sin compromiso</p>
+    </div>
+    <!-- 1 · te encuentran -->
+    <div data-ch="1" class="chp" hidden>
+      <p class="eyebrow"><b>Escena 1 de 4</b> · Te encuentran</p>
+      <h2 class="s" style="margin-top:12px">Te encuentran</h2>
+      <p class="copy" style="margin-top:14px">Una persona que no te conoce busca tu servicio en Google, compara y decide en segundos. ¿Tu ficha de Google y tu sitio aparecen con servicios, horarios y contacto claros?</p>
+      <p class="inst" style="margin-top:16px">Busca como ella: mueve la luz por la ciudad, o toca un punto. Casi todas las luces están encendidas; pocas dicen qué hacen.</p>
+      <p class="status" id="status" style="margin-top:12px">Mueve la luz.</p>
+      <div class="acts"><button type="button" class="btn alt" id="next-pt">Iluminar siguiente punto</button><button type="button" class="btn" data-go="2">Entrar a tu negocio</button></div>
+    </div>
+    <!-- 2 · te entienden -->
+    <div data-ch="2" class="chp" hidden>
+      <p class="eyebrow"><b>Escena 2 de 4</b> · Te entienden</p>
+      <h2 class="s" style="margin-top:12px">Te entienden</h2>
+      <p class="copy" style="margin-top:14px">¿En segundos se entiende qué haces y por qué elegirte?</p>
+      <div class="card" style="margin-top:16px"><div class="r"><span>Qué haces</span><em>[tu servicio]</em></div><div class="r"><span>Dónde</span><em>[tu ciudad]</em></div><div class="r"><span>Cuándo</span><em>[tus horarios]</em></div><small>Ejemplo ilustrativo</small></div>
+      <div class="acts" style="margin-top:6px"><button type="button" class="btn alt" data-go="1">Volver</button><button type="button" class="btn" data-go="3">Siguiente</button></div>
+    </div>
+    <!-- 3 · te escriben -->
+    <div data-ch="3" class="chp" hidden>
+      <p class="eyebrow"><b>Escena 3 de 4</b> · Te escriben</p>
+      <h2 class="s" style="margin-top:12px">Te escriben</h2>
+      <p class="copy" style="margin-top:14px">¿Escribir o agendar es un solo paso, sin vueltas?</p>
+      <div class="card" style="margin-top:16px"><div class="bubble" id="typed">DIAGNÓSTICO. Nombre: ___ | Ciudad: ___ | Tipo de negocio: ___ | Mi Google o Instagram: ___</div><small>Ejemplo ilustrativo</small></div>
+      <div class="acts" style="margin-top:6px"><button type="button" class="btn alt" data-go="2">Volver</button><button type="button" class="btn" data-go="4">Siguiente</button></div>
+    </div>
+    <!-- 4 · agendan -->
+    <div data-ch="4" class="chp" hidden>
+      <p class="eyebrow"><b>Escena 4 de 4</b> · Agendan</p>
+      <h2 class="s" style="margin-top:12px">Agendan</h2>
+      <p class="copy" style="margin-top:14px">Un botón y un mensaje inicial que ordenan la conversación, y un calendario conectado con confirmación de la cita.</p>
+      <div class="card" style="margin-top:16px"><div class="cal"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="sel"></i><i></i><i></i></div><div class="ok">Cita confirmada</div><small>Ejemplo ilustrativo</small></div>
+      <div class="acts" style="margin-top:6px"><button type="button" class="btn alt" data-go="3">Volver</button><a class="btn" href="https://wa.me/528333263389?text=DIAGN%C3%93STICO.%20Nombre%3A%20___%20%7C%20Ciudad%3A%20___%20%7C%20Tipo%20de%20negocio%3A%20___%20%7C%20Mi%20Google%20o%20Instagram%3A%20___" target="_blank" rel="noopener noreferrer">Pedir mi diagnóstico</a></div>
+    </div>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="city" id="city"><canvas id="cv" aria-hidden="true"></canvas><div class="hudmini" aria-hidden="true" id="hudmini">Ilustración, no son datos. La ciudad no es real.</div></div>
+</section>
+
+<section class="pg" id="servicio" aria-labelledby="h-servicio"><div class="wrap">
+  <h2 class="big" id="h-servicio">Un sistema, de la búsqueda al mensaje.</h2>
+  <ul class="rows">
+   <li class="row"><span class="n">01</span><h3>Tu sitio web</h3><p>Un sitio con identidad propia, a la medida de tu negocio y pensado primero para el celular, con tus textos explicados con claridad y en tu tono.</p></li>
+   <li class="row"><span class="n">02</span><h3>Página de tu servicio principal</h3><p>Una página aparte, en su propio subdominio, para el servicio que elijas, lista para compartir en tus redes y llevar a quien te busca justo a eso.</p></li>
+   <li class="row"><span class="n">03</span><h3>Google coherente</h3><p>Tu ficha de Google y tu contacto directo, alineados con tu sitio desde el primer vistazo.</p></li>
+   <li class="row"><span class="n">04</span><h3>WhatsApp y agenda listos</h3><p>Un botón y un mensaje inicial que ordenan la conversación, y un calendario conectado con confirmación de la cita.</p></li>
+   <li class="row"><span class="n">05</span><h3>Tu dirección web, hospedaje y correo</h3><p>Tu dominio, el hospedaje administrado por LSS y tu correo profesional, para que todo funcione desde el primer día.</p></li>
+  </ul>
+  <p class="note">Una landing de una página o un sitio de varias, según lo que tu negocio necesite. Alcance, inversión, vigencia y renovación van por escrito en tu propuesta.</p>
+</div></section>
+
+<section class="pg" id="proceso" aria-labelledby="h-proceso"><div class="wrap">
+  <h2 class="big" id="h-proceso">Cuatro pasos, sin juntas largas.</h2>
+  <ol class="steps">
+   <li class="step"><b>Pides tu diagnóstico</b><p>Escribes DIAGNÓSTICO por WhatsApp y nos cuentas de tu negocio. Te enviamos tres hallazgos sobre cómo te encuentran, te entienden y te contactan.</p></li>
+   <li class="step"><b>Te enviamos una propuesta</b><p>Qué incluye, cuánto cuesta y en qué tiempos, por escrito.</p></li>
+   <li class="step"><b>Lo construimos y lo ves</b><p>Revisas tu sitio en un enlace privado y nos mandas tus ajustes en una sola ronda.</p></li>
+   <li class="step"><b>Lo entregamos</b><p>Lo abres en tu teléfono, pruebas el camino completo —buscar, escribir, agendar— y recibes todo a tu nombre.</p></li>
+  </ol>
+  <ul class="assure"><li>Tu dominio y tus cuentas quedan a tu nombre.</li><li>Nada se publica sin tu aprobación.</li><li>Pagas el saldo cuando ves tu sitio funcionando.</li></ul>
+</div></section>
+
+<section class="pg cta" id="diagnostico" aria-labelledby="h-cta"><div class="wrap">
+  <h2 class="big" id="h-cta">Pide tu diagnóstico.</h2>
+  <p class="d">Escribe DIAGNÓSTICO por WhatsApp y respóndenos tres preguntas. Te enviamos tres hallazgos sobre cómo te encuentran, te entienden y te contactan, sin costo.</p>
+  <a class="btn" style="min-height:60px;padding:16px 32px;font-size:17px" href="https://wa.me/528333263389?text=DIAGN%C3%93STICO.%20Nombre%3A%20___%20%7C%20Ciudad%3A%20___%20%7C%20Tipo%20de%20negocio%3A%20___%20%7C%20Mi%20Google%20o%20Instagram%3A%20___" target="_blank" rel="noopener noreferrer">Pedir mi diagnóstico</a>
+  <p class="micro">WhatsApp abre una conversación con LSS; respondemos personalmente.</p>
+</div></section>
+</main>
+<footer><div class="wrap"><p>LSS — Local Systems Studio. Sitio, ficha de Google, WhatsApp y agenda para clínicas y negocios que atienden por cita. Trabajamos a distancia.</p><p>+52 833 326 3389 · contacto@lsslocalsystemsstudio.com · México / remoto</p><p>Prototipo de dirección creativa. La ciudad y los ejemplos son ilustrativos: sin clientes, cifras ni resultados.</p></div></footer>
+
+<script>
+(function(){
+'use strict';
+var reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+var cv=document.getElementById('cv'),city=document.getElementById('city'),ctx=cv.getContext('2d');
+var panels=[].slice.call(document.querySelectorAll('.chp')),dots=[].slice.call(document.querySelectorAll('.dots i'));
+var statusEl=document.getElementById('status'),typed=document.getElementById('typed');
+var TXT='DIAGNÓSTICO. Nombre: ___ | Ciudad: ___ | Tipo de negocio: ___ | Mi Google o Instagram: ___';
+
+/* ── Ciudad determinista ── */
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var R=rng(20261107),COLS=16,ROWS=10,CELL=140,WW=COLS*CELL,WH=ROWS*CELL,B=[],mine=null,legible=[];
+for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++){
+  var isMine=(c===8&&r===5);
+  if(!isMine&&R()<.08)continue;
+  var w=isMine?112:78+Math.floor(R()*34),h=isMine?112:78+Math.floor(R()*34);
+  var b={x:c*CELL+(CELL-w)/2,y:r*CELL+(CELL-h)/2,w:w,h:h,d:isMine?44:10+Math.floor(R()*34),kind:0,pulse:R()*6};
+  b.cx=b.x+b.w/2-b.d;b.cy=b.y+b.h/2-b.d;
+  if(isMine){b.kind=2;mine=b}else if(R()<.24){b.kind=1;legible.push(b)}
+  B.push(b);
+}
+/* orden de los puntos que "Iluminar siguiente punto" recorre: los legibles más cercanos al centro y al final el tuyo */
+legible.sort(function(a,b){return Math.hypot(a.cx-mine.cx,a.cy-mine.cy)-Math.hypot(b.cx-mine.cx,b.cy-mine.cy)});
+var tour=legible.slice(2,6).reverse().concat([mine]);
+var tourI=0;
+
+/* ── Estado ── */
+var ch=0,found=false,W=0,H=0,dpr=1;
+var cam={x:WW/2,y:WH/2,s:.6},camT={x:WW/2,y:WH/2,s:.6};
+var beam={x:WW/2,y:WH/2},beamT={x:WW/2,y:WH/2},lastPtr=0,t0=performance.now(),litN=0,litT=0,visible=true;
+
+function baseScale(){return Math.max(.45,Math.min(W/1150,H/760))}
+function targets(){
+  var s0=baseScale();
+  if(ch===0){camT={x:WW/2,y:WH/2,s:s0*.8}}
+  else if(ch===1){camT={x:WW/2,y:WH/2,s:s0}}
+  else if(ch===2){camT={x:mine.cx,y:mine.cy,s:s0*2.5}}
+  else if(ch===3){camT={x:mine.cx,y:mine.cy,s:s0*4.2}}
+  else{camT={x:mine.cx,y:mine.cy,s:s0*1.9}}
+  if(ch>=2){beamT={x:mine.cx,y:mine.cy}}
+  if(reduce.matches){cam={x:camT.x,y:camT.y,s:camT.s}}
+}
+function resize(){
+  var r=city.getBoundingClientRect();W=Math.max(200,r.width);H=Math.max(200,r.height);dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);targets();draw()
+}
+function toWorld(px,py){return{x:cam.x+(px-W/2)/cam.s,y:cam.y+(py-H/2)/cam.s}}
+
+/* ── Dibujo: extrusión a 45° (cero curvas en la ciudad) ── */
+function rgb(a,b,t){return'rgb('+Math.round(a[0]+(b[0]-a[0])*t)+','+Math.round(a[1]+(b[1]-a[1])*t)+','+Math.round(a[2]+(b[2]-a[2])*t)+')'}
+var ROOF0=[14,21,36],ROOF1=[44,60,92],SIDE0=[9,14,25],SIDE1=[26,36,58];
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#060a12';ctx.fillRect(0,0,cv.width,cv.height);
+  var s=cam.s;ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(W/2-cam.x*s),dpr*(H/2-cam.y*s));
+  var now=(performance.now()-t0)/1000,Rw=(ch>=2?150:200)/s;
+  /* calles */
+  ctx.strokeStyle='#0d1424';ctx.lineWidth=1/s;ctx.beginPath();
+  for(var i=0;i<=COLS;i++){ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,WH)}for(var j=0;j<=ROWS;j++){ctx.moveTo(0,j*CELL);ctx.lineTo(WW,j*CELL)}ctx.stroke();
+  var x0=cam.x-W/2/s-80,x1=cam.x+W/2/s+80,y0=cam.y-H/2/s-80,y1=cam.y+H/2/s+80;
+  for(var k=0;k<B.length;k++){
+    var b=B[k];if(b.x>x1||b.x+b.w<x0||b.y>y1||b.y+b.h<y0)continue;
+    var dist=Math.hypot(b.cx-beam.x,b.cy-beam.y),L=Math.max(0,1-dist/Rw);L=L*L*(3-2*L);
+    if(b===mine&&(found||ch>=2))L=Math.max(L,.75);
+    var d=b.d,x=b.x,y=b.y,w=b.w,h=b.h;
+    ctx.fillStyle=rgb(SIDE0,SIDE1,L);
+    ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w-d,y+h-d);ctx.lineTo(x-d,y+h-d);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x+w,y);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w-d,y+h-d);ctx.lineTo(x+w-d,y-d);ctx.closePath();ctx.fill();
+    ctx.fillStyle=rgb(ROOF0,ROOF1,L);ctx.fillRect(x-d,y-d,w,h);
+    /* luz del punto */
+    var ps=Math.max(5,w*.07),px=x-d+w/2-ps/2,py=y-d+h/2-ps/2;
+    var isMine=b===mine,on=(b.kind===1&&L>.35)||(isMine&&(found||ch>=2));
+    if(isMine&&ch>=4){
+      /* luz encendida: la planta se ilumina cuadro a cuadro */
+      var n=reduce.matches?16:Math.min(16,litN),g=0;
+      for(var gy=0;gy<4;gy++)for(var gx=0;gx<4;gx++){ctx.fillStyle=g<n?'#ffc766':'#2a3857';ctx.fillRect(x-d+14+gx*24,y-d+14+gy*24,14,14);g++}
+    }else if(on){
+      ctx.fillStyle='#ffc766';ctx.fillRect(px,py,ps,ps);
+      ctx.fillStyle='rgba(255,199,102,'+(.18*Math.max(L,.4))+')';ctx.fillRect(px-ps,py-ps,ps*3,ps*3);
+    }else{
+      ctx.fillStyle=isMine?'#7d8bab':(L>.2?'#6a7aa0':'#35456a');ctx.fillRect(px,py,ps,ps);
+    }
+    /* anillo cuadrado de ayuda: tu negocio, solo si aún no lo han encontrado */
+    if(isMine&&!found&&ch===1&&!reduce.matches&&now>5){
+      var ph=((now-5)%2.6)/2.6,rr=18+ph*70;ctx.strokeStyle='rgba(255,199,102,'+(.55*(1-ph))+')';ctx.lineWidth=2/s;ctx.strokeRect(px+ps/2-rr,py+ps/2-rr,rr*2,rr*2)}
+    /* rótulo */
+    if((on||(isMine&&ch===1&&L>.3))&&s>.5){
+      var fs=Math.max(10,11/s*1)/1;ctx.font='500 '+(12/s)+'px "Inter Tight",system-ui,sans-serif';ctx.fillStyle='#ffe2a8';
+      ctx.fillText(isMine?'Tu negocio':'Horario · servicios',x-d+4,y-d-6/s);
+    }
+  }
+  /* haz de luz */
+  if(ch<=1){var gr=ctx.createRadialGradient(beam.x,beam.y,0,beam.x,beam.y,Rw);gr.addColorStop(0,'rgba(255,214,150,.13)');gr.addColorStop(1,'rgba(255,214,150,0)');ctx.fillStyle=gr;ctx.fillRect(beam.x-Rw,beam.y-Rw,Rw*2,Rw*2)}
+}
+
+/* ── Bucle ── */
+function tick(){
+  if(visible){
+    var k=reduce.matches?1:.085;
+    cam.x+=(camT.x-cam.x)*k;cam.y+=(camT.y-cam.y)*k;cam.s+=(camT.s-cam.s)*k;
+    var kb=reduce.matches?1:.14;beam.x+=(beamT.x-beam.x)*kb;beam.y+=(beamT.y-beam.y)*kb;
+    var now=performance.now();
+    if(!reduce.matches&&ch<=1&&now-lastPtr>3500){var t=(now-t0)/1000;beamT={x:WW/2+Math.cos(t*.23)*420,y:WH/2+Math.sin(t*.31)*260}}
+    if(ch>=4&&litN<16&&now-litT>140){litN++;litT=now}
+    draw();
+    if(ch===1)describe();
+  }
+  requestAnimationFrame(tick);
+}
+var lastMsg='';
+function describe(){
+  var near=null,nd=90;for(var i=0;i<B.length;i++){var b=B[i],dd=Math.hypot(b.cx-beam.x,b.cy-beam.y);if(dd<nd){nd=dd;near=b}}
+  var m;
+  if(found)m='Encontraste tu negocio. Entra para ver qué entiende quien llega.';
+  else if(!near)m='Mueve la luz.';
+  else if(near.kind===1)m='Esta luz dice qué hace y a qué hora. Se entiende.';
+  else if(near===mine)m='Una luz más. Aún no dice nada de lo que haces.';
+  else m='Una luz encendida y nada más. No se entiende qué hace.';
+  if(m!==lastMsg){lastMsg=m;statusEl.textContent=m}
+}
+
+/* ── Interacción ── */
+function pointer(e){
+  var r=city.getBoundingClientRect();var p=toWorld(e.clientX-r.left,e.clientY-r.top);lastPtr=performance.now();
+  if(ch<=1){beamT={x:p.x,y:p.y}}
+  return p;
+}
+city.addEventListener('pointermove',function(e){if(e.pointerType==='mouse')pointer(e)});
+city.addEventListener('pointerdown',function(e){
+  var p=pointer(e);
+  if(ch===1&&Math.hypot(mine.cx-p.x,mine.cy-p.y)<70){found=true}
+});
+document.getElementById('next-pt').addEventListener('click',function(){
+  var t=tour[tourI%tour.length];tourI++;beamT={x:t.cx,y:t.cy};lastPtr=performance.now();if(t===mine)found=true;
+});
+
+function go(n){
+  ch=n;panels.forEach(function(p){p.hidden=p.getAttribute('data-ch')!==String(n)});
+  dots.forEach(function(d,i){d.classList.toggle('on',i<=n)});
+  if(n===0){found=false;tourI=0;litN=0}
+  if(n>=2)found=true;
+  if(n===3){var c=0,t=document.getElementById('typed');if(reduce.matches){t.textContent=TXT}else{t.textContent='';var iv=setInterval(function(){c+=2;t.textContent=TXT.slice(0,c);if(c>=TXT.length||ch!==3){clearInterval(iv);if(ch!==3)t.textContent=TXT}},22)}}
+  if(n===4){litN=0;litT=performance.now()}
+  targets();
+  var first=document.querySelector('.chp:not([hidden]) h1, .chp:not([hidden]) h2');if(first&&n>0){first.setAttribute('tabindex','-1');first.focus({preventScroll:true})}
+}
+document.addEventListener('click',function(e){var g=e.target.closest&&e.target.closest('[data-go]');if(g){go(parseInt(g.getAttribute('data-go'),10));if(window.matchMedia('(max-width: 900px)').matches){var st=document.querySelector('.stage');window.scrollTo(0,st.getBoundingClientRect().top+window.pageYOffset-60)}}});
+
+if('IntersectionObserver' in window)new IntersectionObserver(function(en){visible=en[0].isIntersecting}).observe(city);
+if('ResizeObserver' in window)new ResizeObserver(resize).observe(city);else window.addEventListener('resize',resize);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+resize();go(0);requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

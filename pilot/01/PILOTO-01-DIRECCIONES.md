@@ -8,14 +8,14 @@ Fecha: 2026-11-07. Rama: `pilot/01-cinematic-flagship-20261107`. Reversión: eti
 - Nada se ha publicado, empujado ni desplegado.
 
 ## Dónde están los prototipos
-Tres prototipos funcionales (HTML autocontenido, escritorio y móvil) publicados como artefacto privado "LSS Piloto 01 · Tres direcciones" (incluye comparación y recomendación). Sus fuentes no se copiaron a esta rama: son demostraciones de concepto, y solo la dirección elegida se reconstruirá en Next.js con V10. Si se quieren archivar las tres en el repositorio, se pueden exportar a `pilot/01/directions/`.
+Actualizado en la entrega 2: el código fuente de las tres direcciones está en `pilot/01/directions/` (originales byte a byte en `_v1-publicado/`, versiones corregidas en `a-plano-secuencia/`, `b-tres-tomas/`, `c-luz-encendida/`). Ver `pilot/01/directions/README.md` y `AUDITORIA.md`. La versión de esta entrega 1 decía que las fuentes no se habían copiado; ya no es cierto.
 
 ## Auditoría del sitio actual (hechos del repositorio)
 - Identidad: negro técnico, blanco estructural, verde señal `#00ff88` solo como indicador; 90° y 45°, sin curvas, degradados ni sombras; logotipo = cuatro esquinas de encuadre + línea de señal en L; Space Grotesk + Inter Tight.
 - Propuesta: sitio, página del servicio principal, Google coherente, WhatsApp y agenda, dominio/hospedaje/correo, para clínicas y negocios por cita; diagnóstico sin costo por WhatsApp (+52 833 326 3389). Sin precios, garantías de resultado ni casos publicados (`data/content.ts`).
 - Estructura: hero → statement (3 pasos) → servicio (5) → proceso (4 + 3 garantías) → CTA → FAQ (5) → footer; página de servicio `/servicios/presencia-digital`.
 - Inferencia: la secuencia buscar→entender→escribir→agendar se explica pero no se vive; el logotipo es un visor y no se usa como cámara; «Local» no tiene expresión visual.
-- Para confirmar con el titular: «Hacemos hasta 10 diagnósticos por semana» (copy actual, reutilizado en los prototipos). El aviso de consentimiento (`TrackingConsent`) debe conservarse; cualquier cambio es REQUIERE TITULAR.
+- Para confirmar con el titular: «Hacemos hasta 10 diagnósticos por semana» está en `data/content.ts:102` (sitio actual). Entrega 2: en el repositorio no hay política de cupo, registro ni documento que lo respalde (los términos dicen que no hay reserva de capacidad); se retiró de los tres prototipos y sigue en el sitio actual, sin tocar. El aviso de consentimiento (`TrackingConsent`) debe conservarse; cualquier cambio es REQUIERE TITULAR.
 
 ## Referencias (grado C, autodeclaradas; sesgo de supervivencia)
 - Lusion (Medium): prototipa antes de producir; descarta ideas inviables; optimiza tiempo real desde el inicio.
@@ -39,7 +39,7 @@ Decisiones derivadas: concepto desde lo que LSS hace, tecnología después, sin 
 | Coste técnico | Bajo-medio | Bajo | Medio |
 
 ## Recomendación
-A, por continuidad de marca, claridad comercial y coste. Cambia a B si pesa más una mecánica medible de captación; a C si se acepta rehacer paleta y tipografía. Selección final: titular.
+Sustituida en la entrega 2: no se elige dirección; la valoración artística condicional está en `pilot/01/directions/AUDITORIA.md`. Selección final: titular.
 
 ## Límites
-Verificado en Chromium 1440 y 390 px, sin errores de consola ni desbordes. Fuentes de Google no cargaron en el entorno de prueba. Sin QA de V10, sin revisión humana de accesibilidad, sin medición de rendimiento real. El LCP de A es una hipótesis.
+Verificado en Chromium 1440 y 390 px, sin errores de consola ni desbordes. Las fuentes de Google no cargaron en el entorno de prueba de la entrega 1; corregido en la entrega 2 con fuentes autoalojadas (SIL OFL 1.1). Sin QA de V10, sin revisión humana de accesibilidad, sin medición de rendimiento real. El LCP de A es una hipótesis.
