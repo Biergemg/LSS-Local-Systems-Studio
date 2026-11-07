@@ -80,3 +80,15 @@ cada fotograma ocupa el equipo y las pulsaciones de teclado tardan ~0,7 s en res
 - Con render por software el visitante ve la secuencia estática, no el Visor. Es un compromiso deliberado: el Visor no puede bloquear lectura, teclado ni contacto.
 - Las pruebas e2e de V10 corren en un navegador sin GPU: por tanto verifican la ruta estática; el motor se verifica con `tests/integration` (forzado). La verificación del Visor en GPU real (móvil y escritorio) sigue siendo **N/D** y debe hacerse con dispositivos reales antes de aprobar.
 - La parte 2 del guardián (umbral de fotogramas) **no tiene prueba automática** en esta máquina (no hay GPU lenta pero real que la ejerza); su umbral es una decisión de ingeniería, no un estándar externo. Un teléfono que sostenga < 8 fps recibirá la secuencia estática.
+
+## Alturas cortas (hallazgo en la vista previa publicada)
+
+**Hallazgo (medido).** Al abrir la vista previa en un Chrome real con ventana de 1305×600 px, el titular de la portada subía bajo la cabecera y chocaba con el logotipo. Causa: el contenido de cada toma se ancla abajo
+(`align-items: flex-end` en un contenedor de `100svh`) y, cuando el texto es más alto que el espacio disponible, desborda hacia arriba. Antes de la corrección, la portada se solapaba o quedaba apretada a menos de 8 px de la
+cabecera en 1305×600, 844×390, 932×430, 667×375, 1024×500 y 320×568; en 1440×900, 1280×720, 1366×768, 1024×600, 1920×1080, 768×1024, 390×844, 375×667 y 360×640 estaba bien.
+
+**Corrección** (`app/globals.css`, solo con `gl-able`): el contenedor reserva la cabecera arriba (`padding-top`) y, con altura ≤ 760 px, ≤ 600 px y ≤ 460 px, tipografía y márgenes se compactan según `svh`
+(se oculta la pista «Desplaza» desde ≤ 760 px y las marcas «Diagnóstico sin costo…» desde ≤ 600 px; el contenido sigue completo en la secuencia estática y en el cierre). Alturas ≥ 760 px no cambian.
+
+**Verificación.** 15 tamaños (los 12 anteriores más 1366×768, 375×667 y 360×640): ninguna portada solapa la cabecera ni sale de pantalla; la prueba `3b` de `tests/integration` lo comprueba con 12 tamaños.
+**Límite.** Se midió solo la portada; las tomas siguientes (01–04 y cierre) se revisaron en capturas a 1305×600, 844×390 y 320×568, no con una medición numérica.

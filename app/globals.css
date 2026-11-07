@@ -269,3 +269,26 @@ html:not(.gl-able) .beat-final .fig-6 { display: none; }
   html:not(.gl-able) .beat-final { background-image: linear-gradient(to bottom, #120d0a 0, rgba(18, 13, 10, .86) 40%, rgba(6, 4, 3, .9) 100%), url(/visor/posters/k6-p.jpg); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Alturas cortas (escritorio con ventana baja, teléfonos en horizontal, pantallas de 568 px): el texto de cada toma no debe subir bajo la cabecera.
+   Reserva la cabecera arriba y compacta tipografía y márgenes según la altura del visor (svh). Solo afecta al modo con motor (gl-able). */
+html.gl-able .beat-in { box-sizing: border-box; padding-top: calc(var(--hdr) + 12px + var(--gt)); }
+@media (max-height: 760px) {
+  html.gl-able .t-hero { font-size: min(clamp(36px, 6.4vw, 86px), max(30px, 8.6svh)); margin-bottom: 12px; }
+  html.gl-able .t-beat, html.gl-able .t-step { font-size: min(clamp(30px, 4.8vw, 62px), max(28px, 7.4svh)); margin-bottom: 10px; }
+  html.gl-able .beat-copy .lede { font-size: 15px; line-height: 1.4; }
+  html.gl-able .actions { margin-top: 14px; }
+  html.gl-able .ticks { margin-top: 12px; }
+  html.gl-able .hint { display: none; }
+  html.gl-able .k { margin-bottom: 10px; }
+}
+@media (max-height: 600px) {
+  html.gl-able .beat-copy .lede { font-size: 14px; }
+  html.gl-able .ticks { display: none; }
+}
+@media (max-height: 460px) {
+  html.gl-able .t-hero { font-size: min(clamp(36px, 6.4vw, 86px), max(24px, 8svh)); margin-bottom: 8px; }
+  html.gl-able .t-beat, html.gl-able .t-step { font-size: min(clamp(30px, 4.8vw, 62px), max(22px, 7svh)); margin-bottom: 6px; }
+  html.gl-able .beat-copy .lede { font-size: 13px; line-height: 1.32; }
+  html.gl-able .beat-in { padding-bottom: calc(52px + var(--gb)); }
+}

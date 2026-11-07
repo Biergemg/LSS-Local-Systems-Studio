@@ -122,6 +122,22 @@ async function ctxFor(browser, { force = false, ...opts } = {}) {
   await browser.close();
 }
 
+// ── 3b. Alturas cortas: el texto de la portada no sube bajo la cabecera (ventana baja de escritorio, teléfono en horizontal, 320×568) ──
+{
+  const browser = await chromium.launch({ args: GL_ARGS });
+  const sizes = [[1305, 600], [1440, 900], [1280, 720], [1024, 600], [1920, 1080], [844, 390], [932, 430], [667, 375], [768, 1024], [390, 844], [320, 568], [1024, 500]];
+  const bad = [];
+  for (const [w, h] of sizes) {
+    const ctx = await ctxFor(browser, { viewport: { width: w, height: h }, isMobile: w < 800, hasTouch: w < 800 }); const page = await ctx.newPage();
+    await page.goto(base + '/', { waitUntil: 'load' });
+    const r = await page.evaluate(() => { const nav = document.querySelector('header.nav').getBoundingClientRect().bottom; const c = document.querySelector('.beat-hero .beat-copy'); const t = c.getBoundingClientRect().top; const l = [...c.children].pop().getBoundingClientRect().bottom; return { nav, t, l, vh: innerHeight, gl: document.documentElement.classList.contains('gl-able') }; });
+    if (!r.gl || r.t < r.nav + 4 || r.l > r.vh + 1) bad.push(`${w}x${h}: ${JSON.stringify(r)}`);
+    await ctx.close();
+  }
+  check('portada: con motor, el texto no queda bajo la cabecera ni fuera de pantalla en 12 tamaños (altura corta incluida)', bad.length === 0, bad.join(' | ') || sizes.length + ' tamaños');
+  await browser.close();
+}
+
 // ── 4. WhatsApp, enlaces y desbordamiento a 320 px ──
 {
   const browser = await chromium.launch();
