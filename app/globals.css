@@ -376,6 +376,7 @@ p { text-wrap: pretty; }
 .hx-h1 { position: relative; }
 .hx-h1 .ln > span { animation: lineUp .9s cubic-bezier(.2, .8, .2, 1) both; }
 .lens-layer { position: absolute; inset: 0; pointer-events: none; background: var(--accent); color: #000; clip-path: inset(100% 0 0 0); }
+.lens-layer:not([data-ready]) { visibility: hidden; }
 .lens-layer .ln > span { animation: none; }
 .hx-row { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line-2); display: grid; gap: 28px; animation: fadeUp .8s ease-out .9s both; }
 .hx-lede { margin: 0; font-size: 18px; color: var(--fg-2); max-width: 44ch; }

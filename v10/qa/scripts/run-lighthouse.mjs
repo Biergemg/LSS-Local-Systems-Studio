@@ -11,7 +11,9 @@ const argv = process.argv.slice(2);
 const out = argv[argv.indexOf('--out') + 1];
 if (!out) { console.error('Uso: node run-lighthouse.mjs --out <archivo.json>'); process.exit(2); }
 const cfg = JSON.parse(readFileSync(resolve('v10', 'qa.config.json'), 'utf8')).checks.find((c) => c.id === 'performance').lighthouse;
-const KEEP = ['largest-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time', 'first-contentful-paint', 'speed-index', 'interactive', 'resource-summary', 'server-response-time', 'render-blocking-resources', 'unused-javascript', 'uses-optimized-images', 'modern-image-formats', 'font-display'];
+const KEEP = ['largest-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time', 'first-contentful-paint', 'speed-index', 'interactive', 'resource-summary', 'server-response-time', 'render-blocking-resources', 'unused-javascript', 'uses-optimized-images', 'modern-image-formats', 'font-display',
+  // Diagnóstico de causa raíz (no entran en el veredicto): elemento LCP, desglose, trabajo del hilo principal y cascada de red.
+  'largest-contentful-paint-element', 'lcp-breakdown-insight', 'render-blocking-insight', 'forced-reflow-insight', 'network-dependency-tree-insight', 'legacy-javascript-insight', 'dom-size-insight', 'long-tasks', 'bootup-time', 'mainthread-work-breakdown', 'network-requests'];
 const srv = await startServer(3109);
 const chrome = await chromeLauncher.launch({ chromePath: chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox'] });
 const runs = [];

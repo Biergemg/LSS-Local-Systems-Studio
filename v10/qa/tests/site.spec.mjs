@@ -33,11 +33,18 @@ test('[browser] una ruta inexistente responde 404 con navegación de regreso', a
   await expect(page.locator('a[href="/"]').first()).toBeVisible();
 });
 
+/* LÍMITE DEL MOTOR (sondeado en esta máquina): el WebKit de Playwright no lleva el foco a los enlaces con Tab ni con Alt+Tab; solo a
+   controles de formulario y <summary> (política de Safari: «Tab resalta cada elemento» desactivado por defecto). Por eso, en WebKit
+   NO se puede afirmar el recorrido real por teclado de los enlaces: se verifica el orden DOM del primer elemento enfocable y el
+   comportamiento del enlace al recibir el foco, y el recorrido real con Opción+Tab queda como comprobación manual (gate device-qa).
+   Chromium y Firefox sí recorren enlaces con Tab y son los que verifican el recorrido completo. */
+const tabKey = 'Tab';
+
 test('[keyboard] el foco avanza con Tab, siempre es visible, tiene nombre accesible y no hay trampas', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
   const seen = []; let left = false;
   for (let i = 0; i < 60; i++) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey);
     const info = await page.evaluate(() => {
       const e = document.activeElement; if (!e || e === document.body) return null;
       const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
@@ -57,11 +64,12 @@ test('[keyboard] el foco avanza con Tab, siempre es visible, tiene nombre accesi
   expect(left || uniq.size > 3, 'posible trampa de foco').toBe(true);
 });
 
-test('[keyboard] el primer Tab ofrece saltar al contenido y Enter mueve el foco al destino', async ({ page }) => {
+test('[keyboard] el primer Tab ofrece saltar al contenido y Enter mueve el foco al destino', async ({ page, browserName }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  await page.keyboard.press('Tab');
+  if (browserName === 'webkit') await page.evaluate(() => document.querySelector('a[href], button, input, select, textarea, summary, [tabindex]')?.focus());
+  else await page.keyboard.press(tabKey);
   const first = await page.evaluate(() => ({ href: document.activeElement?.getAttribute('href'), text: document.activeElement?.textContent?.trim() }));
-  expect(first.href, `primer elemento enfocable: ${JSON.stringify(first)}`).toMatch(/^#/);
+  expect(String(first.href), `primer elemento enfocable: ${JSON.stringify(first)}`).toMatch(/^#/);
   await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => location.hash)).toBe(first.href);
   await expect(page.locator(first.href)).toBeVisible();

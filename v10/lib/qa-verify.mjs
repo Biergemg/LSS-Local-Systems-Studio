@@ -28,7 +28,7 @@ const templateRe = (t) => new RegExp('^' + t.split(/(\{\{out\}\})/).map((s) => (
 
 /** @returns {{F: Findings, perCheck: Record<string,string[]>, metrics: object, provenance: string, record: object|null}} */
 export function verifyQa({ root, runDir, manifest, mode, now = Date.now(), allowDirty = false, requireCi = false, pinnedFiles = null }) {
-  const F = new Findings(); const perCheck = {}; let metrics = {}; let provenance = 'NONE';
+  const F = new Findings(); const perCheck = {}; let metrics = {}; let provenance = 'NONE'; const manualPending = [];
   const recPath = join(runDir, 'run-record.json');
   if (!existsSync(recPath)) { F.err('QA_RECORD_MISSING'); return { F, perCheck, metrics, provenance, record: null }; }
   let rec; try { rec = JSON.parse(readFileSync(recPath, 'utf8')); } catch { F.err('QA_RECORD_INVALID_JSON'); return { F, perCheck, metrics, provenance, record: null }; }
@@ -112,7 +112,7 @@ export function verifyQa({ root, runDir, manifest, mode, now = Date.now(), allow
       const PF = new Findings(); const buf = readArtifact(qaDir, rc, c.artifactFiles[0], PF, c.id);
       if (buf) { const d = evalPlaywright(buf, c, PF); for (const [id, errs] of Object.entries(d)) perCheck[id] = errs; CF.errors.push(...PF.errors.filter((e) => !CF.errors.includes(e))); }
     }
-    if (CF.ok && c.kind === 'axe') { const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id); if (buf) evalAxe(buf, c.axe, CF); }
+    if (CF.ok && c.kind === 'axe') { const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id); if (buf) evalAxe(buf, c.axe, CF, manualPending); }
     if (CF.ok && c.kind === 'lighthouse') { const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id); if (buf) metrics = { ...metrics, ...evalLighthouse(buf, c.lighthouse, CF) }; }
     for (const p of c.provides || []) if (!(p.id in perCheck)) perCheck[p.id] = CF.errors.length ? [`PROVIDER_CHECK_FAILED: ${c.id}`] : ['PROVIDER_NOT_EVALUATED'];
     perCheck[c.id] = [...(perCheck[c.id] || []), ...CF.errors];
@@ -122,5 +122,5 @@ export function verifyQa({ root, runDir, manifest, mode, now = Date.now(), allow
     if (!(id in perCheck)) F.err('CHECK_NOT_EXECUTED', id);
     else if (perCheck[id].length) F.err('CHECK_NOT_VERIFIED', `${id}: ${perCheck[id][0]}`);
   }
-  return { F, perCheck, metrics, provenance, record: rec };
+  return { F, perCheck, metrics, provenance, record: rec, manualPending };
 }

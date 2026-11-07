@@ -41,9 +41,10 @@ export default function HeroTitle({ pre, em, post }: { pre: string; em: string; 
     };
     const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
 
-    measure();
-    cur = { x: rest.x, y: rest.y, w: 0, h: rest.h };
-    const start = window.setTimeout(() => { target = rest; go(); }, reduce ? 0 : 350);
+    /* Rendimiento (hallazgo V10): ninguna lectura de geometría síncrona en el efecto (provocaba un reflujo forzado durante
+       la hidratación). La primera medición ocurre en la devolución de llamada de ResizeObserver, ya con el diseño calculado,
+       y la capa de la lente permanece oculta (visibility) hasta entonces para no depender de JS en el primer pintado. */
+    let start = 0; let ready = false;
 
     const onMove = (e: PointerEvent) => {
       if (!fine || reduce) return;
@@ -53,7 +54,16 @@ export default function HeroTitle({ pre, em, post }: { pre: string; em: string; 
       hover = true; target = { x, y, w: size.w, h: size.h }; go();
     };
     const onLeave = () => { hover = false; target = rest; go(); };
-    const ro = new ResizeObserver(() => { measure(); if (!hover) { cur = { ...rest }; paint(); } });
+    const ro = new ResizeObserver(() => {
+      measure();
+      if (!ready) {
+        ready = true;
+        cur = { x: rest.x, y: rest.y, w: 0, h: rest.h };
+        paint();
+        top.setAttribute('data-ready', '');
+        start = window.setTimeout(() => { target = rest; go(); }, reduce ? 0 : 350);
+      } else if (!hover) { cur = { ...rest }; paint(); }
+    });
     ro.observe(root);
     section.addEventListener('pointermove', onMove as EventListener);
     section.addEventListener('pointerleave', onLeave);

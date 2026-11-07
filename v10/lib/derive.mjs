@@ -9,6 +9,7 @@ import { checkDoc, validateSources, validateAssets, validateStyleframes, declare
 import { verifySigned, trustStatus } from './trust.mjs';
 import { pinsStatus } from './pins.mjs';
 import { verifyQa } from './qa-verify.mjs';
+import { classifyReason } from './qa-eval.mjs';
 import { evaluateReviews } from './review.mjs';
 
 const MANIFEST_SCHEMA = 'lss-web-v10/run/2';
@@ -85,7 +86,11 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
 
     if (def.requiresExecutedTests) {
       const q = verifyQa({ root, runDir, manifest: m, mode: m.mode, now, allowDirty, requireCi, pinnedFiles: pins.files || null });
-      detail = { provenance: q.provenance, metrics: q.metrics, perCheck: Object.fromEntries(Object.entries(q.perCheck).map(([k, v]) => [k, v.length ? 'FAIL' : 'OK'])) };
+      // Separación de causas: infraestructura (navegador que no arranca) ≠ hallazgo del sitio ≠ pendiente humano (axe «incomplete»).
+      const infra = [], site = [];
+      for (const [k, v] of Object.entries(q.perCheck)) for (const e of v) (classifyReason(e) === 'infrastructure' ? infra : site).push(`${k}: ${e}`);
+      detail = { provenance: q.provenance, metrics: q.metrics, perCheck: Object.fromEntries(Object.entries(q.perCheck).map(([k, v]) => [k, v.length ? (v.every((e) => classifyReason(e) === 'infrastructure') ? 'BLOCKED_INFRASTRUCTURE' : 'FAIL') : 'OK'])),
+        infrastructure: infra.length, siteFindings: site.length, manualPending: q.manualPending || [] };
       if (!q.record) state = 'NOT_STARTED'; else { state = q.F.ok ? 'VERIFIED' : 'BLOCKED'; reasons.push(...q.F.errors); digest = canonicalHash({ final: q.record.finalDigest, md: q.record.materialDigest?.digest }); }
     } else if (def.kind === 'review') {
       const rubricText = blobText(root, headC, def.rubric);
@@ -167,6 +172,7 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
     artisticReview: !art.length ? 'N/A' : art.every((s) => s === 'APPROVED') ? 'APPROVED' : art.some((s) => ['BLOCKED', 'REJECTED'].includes(s)) ? 'BLOCKED' : 'PENDING',
     ownerAcceptance: st('owner-acceptance'), publication: st('publication-authorization') === 'APPROVED' ? 'AUTHORIZED' : 'NOT_AUTHORIZED',
     authenticity: ts.configured ? 'ANCHORS_CONFIGURED' : 'NOT_CERTIFIED', trustIssues: ts.issues, verifierPins: pins.state,
+    manualPending: (tq?.detail?.manualPending || []).length, // revisión humana que la automatización no puede cerrar (axe «incomplete», lector de pantalla, dispositivos)
     allGatesSatisfied: eff.every((g) => satisfied(contract, gates[g].state, contract.gates[g].satisfiedAt)),
   };
   return out;

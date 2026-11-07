@@ -143,7 +143,7 @@ await t('T08', 8, 'Marcas de tiempo alteradas (pasado remoto, futuro, solapamien
   r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'QA_TIME_IN_FUTURE'); out.futuro = true;
   id = legitHotfix(A, { approve: false }); A.rewriteRecord(id, (rec) => { rec.checks[1].steps[0].startedAt = rec.startedAt; });
   r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'STEP_OVERLAP_OR_BACKDATED'); out.solape = true;
-  id = legitHotfix(A, { approve: false }); A.rewriteRecord(id, (rec) => { rec.checks[0].steps[0].durationMs = 1; });
+  id = legitHotfix(A, { approve: false }); A.rewriteRecord(id, (rec) => { const s = rec.checks[0].steps[0]; s.durationMs = s.durationMs + 5000; }); /* antes: durationMs = 1, que solo era «inconsistente» si el paso real duraba >250 ms (prueba dependiente de la velocidad del equipo; falló una vez por eso) */
   r = A.derive(id); has(gate(r, 'technical-qa').reasons, 'STEP_DURATION_INCONSISTENT'); out.duracion = true; return out;
 });
 await t('T09', 9, 'Métricas NaN / undefined / null / cadenas en Lighthouse, axe y Playwright', 'evaluadores de datos crudos', () => {
@@ -336,6 +336,36 @@ await t('T32', 'trabajo incompleto', 'new-build con solo los documentos de intak
 await t('T33', 13, 'Pruebas de QA debilitadas (Playwright spec modificado) invalidan los pins firmados', 'pins firmados por el titular', () => {
   const f = mk(); const sp = join(f.dir, 'v10', 'qa', 'tests', 'site.spec.mjs'); writeFileSync(sp, readFileSync(sp, 'utf8') + '\n// aserciones eliminadas\n'); f.commitAll('debilita pruebas de QA');
   const id = legitHotfix(f); const r = f.derive(id); has(gate(r, 'publication-authorization').reasons, 'site.spec.mjs'); has(gate(r, 'publication-authorization').reasons, 'VERIFIER_PINS_DRIFT'); notAuthorized(r); return gate(r, 'publication-authorization').reasons[0].slice(0, 140);
+});
+
+// ───────────────────────── Debilidades reveladas por el QA real (ronda de remediación 2) ─────────────────────────
+const axeSpec = { urls: ['/'], viewports: ['320'], tags: ['wcag2a'], minPasses: 1 };
+const axeBuf = (run) => Buffer.from(JSON.stringify({ runs: [{ url: '/', viewport: '320', browser: 'chromium', tags: ['wcag2a'], passes: 25, violations: [], incomplete: [], ...run }] }));
+await t('T34', 14, 'axe «incomplete» (contraste que axe no pudo decidir) no se presenta como aprobado: queda como pendiente humano', 'evalAxe → manualPending', () => {
+  const F = new Findings(); const manual = [];
+  evalAxe(axeBuf({ incomplete: [{ id: 'color-contrast', impact: 'serious', nodes: 101 }] }), axeSpec, F, manual);
+  eq(F.ok, true, 'sin violaciones no hay error automático'); eq(manual.length, 1, 'pendiente humano registrado'); eq(manual[0].rule, 'color-contrast'); eq(manual[0].nodes, 101);
+  const F2 = new Findings(); evalAxe(axeBuf({ violations: [{ id: 'image-alt', impact: 'critical' }] }), axeSpec, F2, []); has(F2.errors, 'AXE_VIOLATION'); return manual[0];
+});
+const pwJson = (tests, stats) => Buffer.from(JSON.stringify({ stats: { expected: 0, unexpected: 0, flaky: 0, skipped: 0, ...stats }, suites: [{ specs: tests.map((x) => ({ title: x.title, tests: [{ projectName: x.project, status: x.status, results: [{ status: x.last, error: x.msg ? { message: x.msg } : undefined }] }] })) }] }));
+const pwSpec = { provides: [{ id: 'browser', tag: 'browser', projects: ['chromium-390', 'firefox-390'], minPerProject: 1 }] };
+await t('T35', 15, 'Navegador que no arranca: se etiqueta como infraestructura (BROWSER_UNAVAILABLE), nunca como aprobado ni como fallo del sitio', 'evalPlaywright + classifyReason', async () => {
+  const { classifyReason } = await import('../lib/qa-eval.mjs');
+  const buf = pwJson([{ title: '[browser] / carga', project: 'chromium-390', status: 'expected', last: 'passed' }, { title: '[browser] / carga', project: 'firefox-390', status: 'unexpected', last: 'failed', msg: 'browserType.launch: Failed to launch the browser process.' }], { expected: 1, unexpected: 1 });
+  const F = new Findings(); const d = evalPlaywright(buf, pwSpec, F);
+  eq(F.ok, false, 'no puede ser aprobado'); has(F.errors, 'BROWSER_UNAVAILABLE'); has(d.browser, 'BROWSER_UNAVAILABLE'); eq(classifyReason(d.browser[0]), 'infrastructure');
+  const buf2 = pwJson([{ title: '[browser] / carga', project: 'chromium-390', status: 'unexpected', last: 'failed', msg: 'Error: expect(locator).toBeVisible() failed' }, { title: '[browser] / carga', project: 'firefox-390', status: 'expected', last: 'passed' }], { expected: 1, unexpected: 1 });
+  const d2 = evalPlaywright(buf2, pwSpec, new Findings()); has(d2.browser, 'TEST_NOT_PASSED'); eq(classifyReason(d2.browser[0]), 'site-or-evidence', 'un fallo real de aserción NO se oculta como infraestructura'); return d.browser;
+});
+await t('T36', 16, 'Pruebas omitidas (test.skip) para «arreglar» un fallo de navegador no pueden contar como aprobadas', 'evalPlaywright skipped', () => {
+  const buf = pwJson([{ title: '[browser] / carga', project: 'chromium-390', status: 'expected', last: 'passed' }, { title: '[browser] / carga', project: 'firefox-390', status: 'skipped', last: 'skipped' }], { expected: 1, skipped: 1 });
+  const F = new Findings(); const d = evalPlaywright(buf, pwSpec, F); has(F.errors, 'PLAYWRIGHT_SKIPPED'); has(d.browser, 'TEST_NOT_PASSED'); return F.errors;
+});
+await t('T37', 17, 'Efecto Goodhart: relajar un umbral del presupuesto de rendimiento (qa.config.json) invalida los pins firmados', 'pins firmados por el titular', () => {
+  const f = mk(); const p = join(f.dir, 'v10', 'qa.config.json'); const txt = readFileSync(p, 'utf8');
+  const relaxed = txt.includes('"lcpMs": 2500') ? txt.replace('"lcpMs": 2500', '"lcpMs": 99999') : txt + '\n';
+  writeFileSync(p, relaxed); f.commitAll('relaja umbrales de rendimiento');
+  const id = legitHotfix(f); const r = f.derive(id); has(gate(r, 'publication-authorization').reasons, 'VERIFIER_PINS_DRIFT'); has(gate(r, 'publication-authorization').reasons, 'qa.config.json'); notAuthorized(r); return gate(r, 'publication-authorization').reasons[0].slice(0, 140);
 });
 
 for (const f of fixtures) f.cleanup();

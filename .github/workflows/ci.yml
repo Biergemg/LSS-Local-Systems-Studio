@@ -85,7 +85,11 @@ jobs:
       - name: Atestar procedencia del registro de QA
         if: steps.runs.outputs.ids != ''
         id: attest
-        uses: actions/attest-build-provenance@v2
+        # v4 = envoltorio de actions/attest@v4 (README oficial de attest-build-provenance). Compatibilidad verificada en la documentación:
+        # mismo input `subject-path` y mismo output `bundle-path`; permisos requeridos id-token+attestations (ya declarados);
+        # `artifact-metadata: write` solo aplica a registros de almacenamiento (create-storage-record, que requiere push-to-registry: no usado).
+        # Requiere runner >= 2.327.1 (ubuntu-latest alojado por GitHub lo cumple). NO ejecutado en GitHub desde este entorno (ver R-06).
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: candidate/v10/runs/*/run-record.json
       - name: Verificar con el verificador de la base (anclas y pins desde la base)

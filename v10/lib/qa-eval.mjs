@@ -33,7 +33,7 @@ export function evalExit(check, cfg, qaDir, F) {
 
 function walkSpecs(suites, out) {
   for (const s of suites || []) {
-    for (const sp of s.specs || []) for (const t of sp.tests || []) out.push({ title: sp.title, project: t.projectName, status: t.status, last: t.results?.[t.results.length - 1]?.status });
+    for (const sp of s.specs || []) for (const t of sp.tests || []) out.push({ title: sp.title, project: t.projectName, status: t.status, last: t.results?.[t.results.length - 1]?.status, msg: String(t.results?.[t.results.length - 1]?.error?.message || '').slice(0, 400) });
     walkSpecs(s.suites, out);
   }
 }
@@ -47,22 +47,35 @@ export function evalPlaywright(buf, spec, F) {
   if (st.flaky !== 0) F.err('PLAYWRIGHT_FLAKY', String(st.flaky));
   if (st.skipped !== 0) F.err('PLAYWRIGHT_SKIPPED', String(st.skipped));
   const cases = []; walkSpecs(j.suites, cases);
+  // Separación infraestructura / sitio: un navegador que no arranca no dice nada sobre el sitio. Se etiqueta aparte
+  // (BROWSER_UNAVAILABLE) y NUNCA cuenta como aprobado: el check queda sin verificar, pero la causa no se atribuye al sitio.
+  const unavailable = (c) => /browserType\.launch|Failed to launch the browser|Executable doesn't exist/i.test(c.msg || '');
+  const unavailProjects = [...new Set(cases.filter(unavailable).map((c) => c.project))];
+  if (unavailProjects.length) F.err('BROWSER_UNAVAILABLE', unavailProjects.join(','));
   const derived = {};
   for (const p of spec.provides || []) {
     const local = new Findings0();
     for (const proj of p.projects) {
       const rel = cases.filter((c) => c.project === proj && c.title.includes(`[${p.tag}]`));
       if (rel.length < p.minPerProject) local.err('COVERAGE_TOO_LOW', `${p.id}@${proj}: ${rel.length}<${p.minPerProject}`);
-      for (const c of rel) if (c.status !== 'expected' || c.last !== 'passed') local.err('TEST_NOT_PASSED', `${p.id}@${proj}: ${c.title} (${c.status}/${c.last})`);
+      for (const c of rel) if (c.status !== 'expected' || c.last !== 'passed') local.err(unavailable(c) ? 'BROWSER_UNAVAILABLE' : 'TEST_NOT_PASSED', `${p.id}@${proj}: ${c.title} (${c.status}/${c.last})`);
     }
     derived[p.id] = local.errors;
   }
   return derived;
 }
+
+/** Clasifica un código de error de QA: infraestructura de ejecución, pendiente humano o hallazgo del sitio. */
+export function classifyReason(reason) {
+  const code = String(reason).split(/[:\s]/).find(Boolean) || '';
+  if (code === 'BROWSER_UNAVAILABLE') return 'infrastructure';
+  if (code === 'MANUAL_REVIEW_REQUIRED') return 'human';
+  return 'site-or-evidence';
+}
 class Findings0 { constructor() { this.errors = []; } err(c, d) { this.errors.push(`${c}: ${d}`); } }
 
 /** axe-core: cobertura completa ruta×viewport×navegador y cero violaciones en las etiquetas WCAG declaradas. */
-export function evalAxe(buf, spec, F) {
+export function evalAxe(buf, spec, F, manual = []) {
   let j; try { j = JSON.parse(buf.toString('utf8')); } catch { F.err('AXE_JSON_INVALID'); return; }
   if (!Array.isArray(j.runs)) { F.err('AXE_JSON_INVALID', 'runs'); return; }
   const need = new Set();
@@ -74,6 +87,8 @@ export function evalAxe(buf, spec, F) {
     if (!Array.isArray(r.violations) || !isFiniteNumber(r.passes)) { F.err('INVALID_METRIC', `axe ${r.url}@${r.viewport}`); continue; }
     if (r.passes < spec.minPasses) F.err('AXE_TOO_FEW_RULES', `${r.url}@${r.viewport}: passes=${r.passes}`);
     for (const v of r.violations) F.err('AXE_VIOLATION', `${r.url}@${r.viewport}: ${v.id} (${v.impact})`);
+    // «incomplete» = axe NO pudo decidir (p. ej. contraste sobre degradados/imágenes). No es un aprobado: se expone como pendiente humano.
+    for (const inc of Array.isArray(r.incomplete) ? r.incomplete : []) manual.push({ source: 'axe', url: r.url, viewport: r.viewport, rule: inc.id, impact: inc.impact, nodes: inc.nodes });
   }
   for (const k of need) if (!seen.has(k)) F.err('AXE_COVERAGE_MISSING', k);
 }
