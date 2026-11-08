@@ -58,8 +58,7 @@ Complementan (no sustituyen) la matriz de `v10/qa`.
 - La línea base de regresión visual de V10 (`home.png`) cambia con este diseño: requiere aprobación humana; no se actualizó.
 - Lighthouse de laboratorio no incluye el costo del motor (se carga tras la interacción); medirlo aparte y en un teléfono real. Rendimiento en dispositivo real: sin dato.
 - El texto sobre el lienzo depende de la toma: axe marca `color-contrast` como «incomplete» ahí; hay medición propia de contraste por fotograma (ver informe de la entrega).
-- Dos afirmaciones del texto oficial que no pude verificar contra la oferta interna y se conservaron literales: «calendario conectado con confirmación de la cita» y
-  «hasta 10 diagnósticos por semana». Requieren confirmación del titular antes de publicar.
+- Las dos afirmaciones sin respaldo («hasta 10 diagnósticos por semana» y «calendario conectado con confirmación de la cita») ya no se publican: ver `docs/AFIRMACIONES-PENDIENTES.md` y `data/claims.ts`.
 
 ## Guardián de rendimiento (añadido tras la primera corrida V10)
 

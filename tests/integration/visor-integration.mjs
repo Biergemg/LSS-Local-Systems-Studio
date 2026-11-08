@@ -138,6 +138,21 @@ async function ctxFor(browser, { force = false, ...opts } = {}) {
   await browser.close();
 }
 
+// ── 3c. Afirmaciones operativas pendientes: el texto original sin respaldo no debe aparecer en ninguna página ──
+{
+  const FORBIDDEN = [/hasta 10 diagn.sticos/i, /diagn.sticos por semana/i, /calendario conectado/i, /confirmaci.n de la cita/i];
+  const browser = await chromium.launch({ args: GL_ARGS });
+  const ctx = await ctxFor(browser, { viewport: { width: 390, height: 844 } }); const page = await ctx.newPage();
+  const hits = [];
+  for (const path of ['/', '/servicios/presencia-digital', '/privacidad', '/terminos']) {
+    await page.goto(base + path, { waitUntil: 'load' });
+    const html = await page.content();
+    for (const re of FORBIDDEN) if (re.test(html)) hits.push(path + ' ' + re);
+  }
+  check('afirmaciones pendientes: ni «10 diagnósticos por semana» ni «calendario conectado con confirmación de la cita» aparecen en las 4 páginas', hits.length === 0, hits.join(' | ') || '4 páginas limpias');
+  await ctx.close(); await browser.close();
+}
+
 // ── 4. WhatsApp, enlaces y desbordamiento a 320 px ──
 {
   const browser = await chromium.launch();
