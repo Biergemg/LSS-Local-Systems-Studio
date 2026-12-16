@@ -1,6 +1,8 @@
 # QA real de LSS WEB V10 — expediente `run-2026-11-07-e9f2b106`
 
-Datos crudos: `v10/runs/run-2026-11-07-e9f2b106/qa/` (no versionados; su hash está en `run-record.json`, `finalDigest`). Veredicto recalculado por `node v10/scripts/verify-run.mjs run-2026-11-07-e9f2b106` a partir de esos datos (JSON completo: `qa-real-run.json`).
+Archivado el 2026-12-16: el expediente está ahora en `v10/evidence/superseded/runs/run-2026-11-07-e9f2b106/` (ligado a un commit anterior; ver `v10/evidence/superseded/runs/README.md`).
+
+Datos crudos: `v10/runs/run-2026-11-07-e9f2b106/qa/` en su momento (no versionados; su hash está en `run-record.json`, `finalDigest`). Veredicto recalculado por `node v10/scripts/verify-run.mjs run-2026-11-07-e9f2b106` a partir de esos datos (JSON completo: `qa-real-run.json`).
 
 ## 1. Identidad de la corrida (hecho)
 

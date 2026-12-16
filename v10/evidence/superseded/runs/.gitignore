@@ -1,0 +1,4 @@
+# Datos crudos de QA: no se versionan (igual que en v10/runs/).
+*/qa/
+*/run-record.json
+*/verification.json
