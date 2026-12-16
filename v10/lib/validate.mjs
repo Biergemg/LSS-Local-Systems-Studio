@@ -6,7 +6,11 @@ import { join } from 'node:path';
 import { sha256, isoOk } from './util.mjs';
 import { git, blobText } from './git.mjs';
 
-const PLACEHOLDER = /(REPLACE|TODO\b|TBD\b|FIXME|lorem ipsum|pendiente de redactar|PLACEHOLDER|completar aqu[ií]|<[^>]*(nombre|completar|insertar)[^>]*>)/i;
+// Marcadores de relleno. Los tokens técnicos solo cuentan en MAYÚSCULAS y como palabra completa: «todo», «método» o «tbd» en prosa española NO son
+// marcadores (el patrón anterior, insensible a mayúsculas, rechazaba documentos legítimos en español). Las frases de relleno se detectan sin importar mayúsculas.
+const PLACEHOLDER_TOKEN = /(?<![\p{L}\p{N}])(REPLACE|TODO|TBD|FIXME|PLACEHOLDER)(?![\p{L}\p{N}])/u;
+const PLACEHOLDER_PHRASE = /lorem ipsum|pendiente de redactar|completar aqu[ií]|<[^>]*(nombre|completar|insertar)[^>]*>/i;
+const PLACEHOLDER = { test: (t) => PLACEHOLDER_TOKEN.test(t) || PLACEHOLDER_PHRASE.test(t) };
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 export function splitSections(text) {
@@ -82,6 +86,66 @@ export function validateStyleframes(runDir, text, spec, F) {
   }
 }
 
+/** Exploración creativa (gate concepts): referencias con URL y fecha, keyframes renderizados por territorio × escena × ancho y storyboards.
+ *  Controla PRESENCIA y forma verificable; NO juzga calidad ni originalidad (eso corresponde al titular y a la revisión humana). */
+export function validateCreativeExploration(runDir, text, spec, F) {
+  const rp = join(runDir, spec.referencesFile);
+  if (!existsSync(rp)) F.err('EXPLORATION_REFERENCES_MISSING', spec.referencesFile);
+  else {
+    const r = readFileSync(rp, 'utf8');
+    const urls = new Set((r.match(/https?:\/\/[^\s)|>\]]+/g) || []).map((u) => u.replace(/[.,;]+$/, '')));
+    if (urls.size < spec.minReferences) F.err('EXPLORATION_REFERENCES_TOO_FEW', `${urls.size}<${spec.minReferences}`);
+    if (!/20\d{2}-\d{2}-\d{2}/.test(r)) F.err('EXPLORATION_REFERENCES_NO_DATE');
+  }
+  const dir = join(runDir, spec.keyframesDir);
+  const files = existsSync(dir) ? readdirSync(dir) : [];
+  const seen = new Map();
+  for (const f of files) {
+    const m = /^kf-([a-z0-9]+)-([a-z0-9]+)-(\d+)\.png$/.exec(f); if (!m) continue;
+    const [, terr, scene, w] = m; if (!seen.has(terr)) seen.set(terr, new Set()); seen.get(terr).add(`${scene}-${w}`);
+    const b = readFileSync(join(dir, f)); const info = pngInfo(b);
+    if (!info) F.err('EXPLORATION_KEYFRAME_NOT_VALID_PNG', f);
+    else if (info.width < Number(w)) F.err('EXPLORATION_KEYFRAME_TOO_SMALL', `${f}: ${info.width}<${w}`);
+    if (b.length < 8000) F.err('EXPLORATION_KEYFRAME_SUSPICIOUSLY_SMALL', f);
+    if (!text.includes(f)) F.err('EXPLORATION_KEYFRAME_NOT_CITED', f);
+  }
+  const need = spec.scenes.flatMap((s) => spec.widths.map((w) => `${s}-${w}`));
+  const complete = [...seen.entries()].filter(([, set]) => need.every((n) => set.has(n))).map(([k]) => k);
+  if (complete.length < spec.minTerritories) F.err('EXPLORATION_KEYFRAMES_INCOMPLETE', `territorios completos=${complete.length}<${spec.minTerritories}; se exigen ${need.length} keyframes por territorio (kf-<territorio>-<escena>-<ancho>.png)`);
+  const sbDir = join(runDir, spec.storyboardDir);
+  const sb = existsSync(sbDir) ? readdirSync(sbDir).filter((f) => /^storyboard-.*\.png$/.test(f)) : [];
+  if (sb.length < spec.minStoryboards) F.err('EXPLORATION_STORYBOARDS_MISSING', `${sb.length}<${spec.minStoryboards}`);
+}
+
+/** Capturas reales del sitio que corre (gate critique): PNG válidos, con su hash, del código actual, de árbol limpio y citadas por nombre. NO juzga su calidad. */
+export function validateCaptures(runDir, text, spec, F, ctx) {
+  const dir = join(runDir, spec.dir); const mp = join(dir, spec.manifest);
+  if (!existsSync(mp)) { F.err('CAPTURES_MANIFEST_MISSING', `${spec.dir}/${spec.manifest} (ejecuta node v10/scripts/capture.mjs)`); return; }
+  let m; try { m = JSON.parse(readFileSync(mp, 'utf8')); } catch { F.err('CAPTURES_MANIFEST_INVALID'); return; }
+  if (m.schema !== 'lss-web-v10/captures/1' || !Array.isArray(m.shots)) { F.err('CAPTURES_MANIFEST_INVALID', 'forma'); return; }
+  if (m.runId !== ctx.runId) F.err('CAPTURES_RUN_MISMATCH');
+  if (Array.isArray(m.dirty) && m.dirty.length) F.err('CAPTURES_FROM_DIRTY_TREE', m.dirty.slice(0, 3).join(','));
+  if (m.materialDigest !== ctx.mdHead) F.err('CAPTURES_STALE_AFTER_CODE_CHANGE', 'el código cambió después de capturar: vuelve a ejecutar capture.mjs');
+  if (Array.isArray(m.horizontalOverflow) && m.horizontalOverflow.length) F.err('CAPTURE_HORIZONTAL_OVERFLOW', m.horizontalOverflow.slice(0, 3).join(','));
+  if (m.shots.length < spec.minShots) F.err('CAPTURES_TOO_FEW', `${m.shots.length}<${spec.minShots}`);
+  let cited = 0; const seenVp = new Set(); const citedVp = new Set();
+  for (const s of m.shots) {
+    const name = String(s.file || '');
+    if (!name || name !== name.replace(/[\\/]/g, '') || !existsSync(join(dir, name))) { F.err('CAPTURE_FILE_MISSING', name); continue; }
+    const b = readFileSync(join(dir, name)); const info = pngInfo(b);
+    if (!info) { F.err('CAPTURE_NOT_VALID_PNG', name); continue; }
+    if (sha256(b) !== s.sha256) F.err('CAPTURE_HASH_MISMATCH', name);
+    if (b.length < 8000) F.err('CAPTURE_SUSPICIOUSLY_SMALL', name);
+    seenVp.add(info.width);
+    if (text.includes(name)) { cited++; citedVp.add(info.width); }
+  }
+  for (const w of spec.viewports) {
+    if (![...seenVp].some((x) => x === w || x === w * 2)) F.err('CAPTURE_VIEWPORT_MISSING', String(w));
+    else if (![...citedVp].some((x) => x === w || x === w * 2)) F.err('CAPTURE_VIEWPORT_NOT_REVIEWED', String(w));
+  }
+  if (cited < spec.minShots) F.err('CAPTURES_NOT_CITED_IN_DOC', `${cited}<${spec.minShots}`);
+}
+
 /** Inventario de activos: cada archivo multimedia del commit debe estar declarado con licencia, y el hash debe coincidir. */
 export function validateAssets(root, commit, buf, spec, F) {
   let j; try { j = JSON.parse(buf.toString('utf8')); } catch { F.err('ASSETS_JSON_INVALID'); return; }
@@ -124,7 +188,7 @@ export function classifyChange(contract, files) {
   if (f.length > contract.modeFloor.hotfixMax.files) { mode = 'revision'; reasons.push(`archivos=${f.length}`); }
   if (lines > contract.modeFloor.hotfixMax.changedLines) { mode = 'revision'; reasons.push(`líneas=${lines}`); }
   if (f.some((x) => forbid.some((r) => r.test(x.path)))) { mode = 'revision'; reasons.push('toca rutas sensibles'); }
-  if (A(/^app\/.*page\.tsx$/) >= nf.newRoutePages || A(/^components\//) >= nf.newComponentFiles || A(/^public\/.*\.(png|jpe?g|webp|avif|svg|mp4|webm|glb)$/i) >= nf.newPublicMedia) { mode = 'new-build'; reasons.push('rutas/componentes/activos nuevos'); }
+  if (A(/^(app\/.*page\.tsx|src\/pages\/.*\.(astro|md|mdx))$/) >= nf.newRoutePages || A(/^(src\/)?components\//) >= nf.newComponentFiles || A(/^public\/.*\.(png|jpe?g|webp|avif|svg|mp4|webm|glb)$/i) >= nf.newPublicMedia) { mode = 'new-build'; reasons.push('rutas/componentes/activos nuevos'); }
   let risk = 'low';
   for (const lvl of ['critical', 'high', 'medium']) {
     const res = (contract.riskFloorByPath[lvl] || []).map((r) => new RegExp(r));

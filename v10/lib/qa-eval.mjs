@@ -52,6 +52,9 @@ export function evalPlaywright(buf, spec, F) {
   const unavailable = (c) => /browserType\.launch|Failed to launch the browser|Executable doesn't exist/i.test(c.msg || '');
   const unavailProjects = [...new Set(cases.filter(unavailable).map((c) => c.project))];
   if (unavailProjects.length) F.err('BROWSER_UNAVAILABLE', unavailProjects.join(','));
+  // Un fallo que NO es de arranque del navegador se atribuye siempre al sitio (aunque la prueba no lleve etiqueta de sub-check):
+  // sin esto, `isInfraOnly` podría confundir un fallo real sin etiqueta con una caída de infraestructura.
+  for (const c of cases) if (c.status !== 'skipped' && (c.status === 'unexpected' || (c.last && c.last !== 'passed')) && !unavailable(c)) F.err('SITE_TEST_FAILED', `${c.project}: ${c.title}`);
   const derived = {};
   for (const p of spec.provides || []) {
     const local = new Findings0();
@@ -65,10 +68,26 @@ export function evalPlaywright(buf, spec, F) {
   return derived;
 }
 
+/** ¿Todo lo que impide verificar el QA es (a) infraestructura —navegador que no arranca— o (b) presupuesto de rendimiento excedido, y NADA es hallazgo del sitio o de la evidencia?
+ *  Solo así `technical-qa` queda EVIDENCE_READY (el prototipo avanza). La capa técnica NO es VERIFIED, el motivo queda escrito y publicar sigue bloqueado.
+ *  Un presupuesto no se relaja: se mide siempre y bloquea la publicación; lo que cambia es que no impide construir y revisar un prototipo. */
+export function isPublicationOnly(perCheck, topErrors) {
+  let pending = 0;
+  const consequence = /^(CHECK_FAILED: e2e |PLAYWRIGHT_FAILURES)/; // efectos aguas abajo de que el navegador no arranque
+  for (const [k, errs] of Object.entries(perCheck)) for (const e of errs) {
+    const c = classifyReason(e);
+    if (c === 'infrastructure' || c === 'budget') { pending++; continue; }
+    if (k === 'e2e' && consequence.test(e)) continue;
+    return false;
+  }
+  return pending > 0 && topErrors.length > 0 && topErrors.every((e) => e.startsWith('CHECK_NOT_VERIFIED:'));
+}
+
 /** Clasifica un código de error de QA: infraestructura de ejecución, pendiente humano o hallazgo del sitio. */
 export function classifyReason(reason) {
   const code = String(reason).split(/[:\s]/).find(Boolean) || '';
   if (code === 'BROWSER_UNAVAILABLE') return 'infrastructure';
+  if (code === 'BUDGET_EXCEEDED') return 'budget';
   if (code === 'MANUAL_REVIEW_REQUIRED') return 'human';
   return 'site-or-evidence';
 }

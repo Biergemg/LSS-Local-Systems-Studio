@@ -1,6 +1,6 @@
 # Módulo `cinematic-web` — experiencias cinematográficas (perfil Cinematic Flagship)
 
-**Cuándo se carga:** solo perfil `cinematic-flagship` (o escena 3D puntual aprobada). **No** se carga en proyectos Premium Comercial ni por defecto. Exige gate `device-qa` (dispositivos físicos) y presupuestos aprobados.
+**Cuándo se carga:** solo perfil `cinematic-flagship` (o escena 3D puntual aprobada). **No** se carga en proyectos Premium Comercial ni por defecto. Exige gate `device-qa` (dispositivos físicos) y presupuestos aprobados. **Higgsfield no forma parte del stack obligatorio**: está OFF salvo respuesta del usuario y gate de costo por tarea (`v10/references/higgsfield-opt-in.md`). Sin suscripción, se diseña igualmente con el stack estándar.
 
 ## 1. Dirección por escenas
 Guion → escenas → **plano por plano** (qué se ve, qué dice el texto, qué hace el usuario) → animatic (storyboard animado) → prototipo de la escena crítica **antes** de producir activos finales. Cada escena declara: objetivo narrativo, cámara (posición, lente/FOV, movimiento), continuidad con la anterior, interacción, degradación.
@@ -39,6 +39,14 @@ Nivel 0: contenido y navegación sin JS de escena. Nivel 1: imagen/video estáti
 
 ## 8. QA específico
 Matriz de dispositivos físicos (≥ 2 móviles de gama distinta + 1 escritorio con GPU integrada) en `device-qa.md` (secciones **Dispositivos físicos · Resultados · Defectos**), con firma humana. Medir: cuadros caídos, tareas largas, memoria, tiempo hasta primer cuadro de la escena, comportamiento con red lenta y tras 5 min de uso.
+
+## 9. Integración cinematográfica opcional SIN Higgsfield (escalera de coste; se sube solo con necesidad demostrada)
+Higgsfield sigue OFF (`higgsfield-opt-in.md`). La calidad cinematográfica sale de la **dirección**, no del proveedor. Escalera, de menor a mayor coste y riesgo:
+1. **Montaje con CSS/SVG** (clip-path, capas, `animation-timeline: view()` con `@supports`): 0 KB de JS; receta R1/R2 (ejecutadas).
+2. **Plano propio fijo o vídeo corto** (R8): fotografía/vídeo de producción propia o con licencia escrita, 2–6 s, sin audio, `poster` obligatorio, ≤ 1,5 MB.
+3. **Secuencia renderizada propia** (Blender Eevee/Cycles → WebP/AVIF o `webm`): cámara y luz diseñadas, sin 3D en vivo; el póster es el LCP.
+4. **glTF + Three.js** (R6/R7/R10) solo si hay información espacial que 2D no resuelve **y** hay medición en móvil de gama media. La evidencia de laboratorio de este núcleo (+138 KB gz, 3,4 s de tareas largas con GPU por software) lo declara **no justificado** para servicios locales.
+**Dirección obligatoria en cualquier peldaño:** lista de planos (qué se ve, lente/encuadre, qué dice el texto), guion de luz y color por escena (*color script*), ritmo de montaje (abierto → detalle → vacío) y keyframes 1440/390 (`art-direction §1c`) **antes** de producir medios. Cada medio entra en `assets.json` con origen y licencia; una imagen generada o ilustrada se rotula como tal y no simula instalaciones, personas ni resultados reales. Si se cambia de peldaño, se registra la medición que lo justifica. Esta escalera **no** exige ni da por supuesta ninguna herramienta de pago.
 
 ## Qué verifica la máquina y qué no
 Máquina: estructura de `device-qa.md`, firma, presupuestos de bytes de Lighthouse (lab). Humano: dirección cinematográfica, calidad del oficio, comportamiento en dispositivos reales.

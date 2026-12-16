@@ -1,5 +1,5 @@
 // LSS WEB V10 — auditoría axe-core (WCAG 2.2 AA automatizable) sobre ruta × viewport. Escribe datos crudos; NO emite veredicto.
-// Advertencia explícita: axe detecta una parte de los criterios WCAG. Cero violaciones NO equivale a conformidad WCAG.
+// Las rutas salen del check `routes` (sitio construido), no de una lista fija. Cero violaciones NO equivale a conformidad WCAG.
 import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { writeFileSync, readFileSync } from 'node:fs';
@@ -7,15 +7,17 @@ import { resolve } from 'node:path';
 import { startServer } from './lib/server.mjs';
 
 const argv = process.argv.slice(2);
-const out = argv[argv.indexOf('--out') + 1];
-if (!out) { console.error('Uso: node run-axe.mjs --out <archivo.json>'); process.exit(2); }
+const val = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
+const out = val('--out'); const routesFile = val('--routes');
+if (!out || !routesFile) { console.error('Uso: node run-axe.mjs --routes <routes.json> --out <archivo.json>'); process.exit(2); }
 const cfg = JSON.parse(readFileSync(resolve('v10', 'qa.config.json'), 'utf8')).checks.find((c) => c.id === 'accessibility').axe;
+const urls = JSON.parse(readFileSync(routesFile, 'utf8')).routes;
 const H = { 320: 640, 1440: 900 };
 const srv = await startServer(3108);
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.V10_BROWSER_CHANNEL ? { channel: process.env.V10_BROWSER_CHANNEL } : {});
 const runs = []; let axeVersion = null;
 try {
-  for (const url of cfg.urls) for (const vp of cfg.viewports) {
+  for (const url of urls) for (const vp of cfg.viewports) {
     const ctx = await browser.newContext({ viewport: { width: Number(vp), height: H[vp] || 900 }, reducedMotion: 'reduce', locale: 'es-MX' });
     const page = await ctx.newPage(); await page.goto(srv.base + url, { waitUntil: 'networkidle' });
     const r = await new AxeBuilder({ page }).withTags(cfg.tags).analyze(); axeVersion = r.testEngine?.version || axeVersion;

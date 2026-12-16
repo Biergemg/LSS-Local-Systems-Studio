@@ -36,6 +36,13 @@ Nada que parpadee más de 3 veces por segundo (WCAG 2.3.1). Revisar destellos en
 ## 7. Storyboard y tabla de movimientos (`motion.md`)
 Secciones exigidas: **Tokens de movimiento · Storyboard · Reduced motion · Presupuesto**. Para cada escena: cuadro de inicio/fin, qué se mueve, disparador, token, duración, qué ocurre en táctil y con reduced motion. Presupuesto: tareas largas (> 50 ms) permitidas en la interacción, objetivo de ~60 fps (16,7 ms/cuadro) en móvil medio, y límite de bytes de librerías de animación.
 
+## 7b. El movimiento se deriva de los keyframes (dirección, no decoración)
+* El `Storyboard` de `motion.md` parte de los keyframes 1440 y 390 y de la tira de transición de `art-direction §1c`; cita qué cuadro es el de reposo de cada escena y qué elemento es el protagonista.
+* **Un gesto de movimiento firma** por proyecto (p. ej. «el trazo se cierra», «la capa se desliza al borde»), con token propio, que reaparece en hero, firma funcional, formulario y estado de error: es la continuidad que pide `art-direction §2`.
+* **Móvil con coreografía propia:** en 390 se reduce o reordena (menos capas, sin paralaje, sin *pin* salvo justificación y medición); se declara por escena qué cambia respecto a escritorio. Pinning ≤ 1–2 secciones y `scrub` 0,5–1,5 (dominio `gsap` de UI/UX Pro Max); `ScrollTrigger.refresh()` tras fuentes/imágenes.
+* **Ritmo de montaje:** alternar plano abierto → detalle → vacío; el silencio (pausa sin movimiento) es una decisión escrita, no un hueco.
+* Si no hay receta ejecutada en `motion-recipes` para la técnica, el storyboard la marca `NO PROBADA` y propone la alternativa CSS-first.
+
 ## 8. Medición
 Prototipar la escena crítica y medir en dispositivo real: tareas largas, cuadros caídos, INP de la interacción. Si el movimiento degrada INP/LCP, se simplifica. **No se puntúan FPS sin traza.**
 

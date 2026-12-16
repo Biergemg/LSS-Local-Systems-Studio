@@ -24,6 +24,18 @@ export function requiredIds(cfg, mode) {
   return ids;
 }
 
+/** Consistencia de routes.json con el proyecto: raíz presente, rutas exigidas existentes, Lighthouse dentro del conjunto y con cobertura mínima. */
+export function checkRoutes(doc, project, F) {
+  const routes = doc.routes, lh = doc.lighthouse;
+  if (doc.schema !== 'lss-web-v10/routes/1' || !Array.isArray(routes) || !Array.isArray(lh)) { F.err('ROUTES_JSON_INVALID', 'forma'); return; }
+  if (!routes.every((r) => typeof r === 'string' && r.startsWith('/')) || new Set(routes).size !== routes.length) F.err('ROUTES_INVALID', 'rutas no válidas o repetidas');
+  if (!routes.includes('/')) F.err('ROUTES_ROOT_MISSING');
+  if (routes.length > 40) F.err('ROUTES_TOO_MANY', String(routes.length));
+  for (const req of project.routes?.require || ['/']) if (!routes.includes(req)) F.err('ROUTES_REQUIRED_MISSING', req);
+  if (!lh.includes('/') || lh.some((u) => !routes.includes(u))) F.err('ROUTES_LIGHTHOUSE_INVALID');
+  if (routes.length > 1 && lh.length < 2) F.err('ROUTES_LIGHTHOUSE_COVERAGE_LOW', `${lh.length} de ${routes.length}`);
+}
+
 const templateRe = (t) => new RegExp('^' + t.split(/(\{\{out\}\})/).map((s) => (s === '{{out}}' ? '.+' : s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('') + '$');
 
 /** @returns {{F: Findings, perCheck: Record<string,string[]>, metrics: object, provenance: string, record: object|null}} */
@@ -52,6 +64,9 @@ export function verifyQa({ root, runDir, manifest, mode, now = Date.now(), allow
   if (canonicalHash(runnerExpected) !== rec.runnerDigest) F.err(pinnedFiles ? 'QA_RUNNER_NOT_PINNED' : 'QA_RUNNER_DIGEST_MISMATCH');
   for (const f of LOCK_FILES) if ((rec.lockDigests || {})[f] !== blobDigest(root, rec.commit, f)) F.err('QA_LOCK_DIGEST_MISMATCH', f);
   const cfg = JSON.parse(cfgText);
+  // Configuración propia del proyecto (rutas exigidas, rasgos): no está fijada por pins, pero su digest queda atado al registro.
+  const usesRoutes = cfg.checks.some((c) => c.id === 'routes');
+  if (usesRoutes && rec.projectDigest !== blobDigest(root, rec.commit, 'v10/project.json')) F.err('QA_PROJECT_DIGEST_MISMATCH', 'v10/project.json cambió o no existe en el commit examinado');
   // Tiempos
   if (![rec.startedAt, rec.endedAt].every(isoOk)) F.err('QA_TIMESTAMP_INVALID');
   else {
@@ -85,6 +100,15 @@ export function verifyQa({ root, runDir, manifest, mode, now = Date.now(), allow
   }
   const { checks, finalDigest, ...header } = rec;
   if (finalDigest !== canonicalHash({ header, hashes: (checks || []).map((c) => c.recordHash) })) F.err('QA_FINAL_DIGEST_MISMATCH');
+  // Rutas descubiertas en el sitio CONSTRUIDO: lo que se audita es lo que existe, y no puede recortarse ni sustituirse por otra lista.
+  let routesDoc = null;
+  if (usesRoutes && byId.routes) {
+    const RF = new Findings(); const rb = readArtifact(qaDir, byId.routes, 'routes.json', RF, 'routes');
+    for (const e of RF.errors) F.err('ROUTES_ARTIFACT', e);
+    if (rb) { try { routesDoc = JSON.parse(rb.toString('utf8')); } catch { F.err('ROUTES_JSON_INVALID'); } }
+    if (routesDoc) checkRoutes(routesDoc, JSON.parse(blobText(root, rec.commit, 'v10/project.json') || '{}'), F);
+  }
+  const resolveUrls = (u) => (u === '@routes' ? routesDoc?.routes : u === '@lighthouse' ? routesDoc?.lighthouse : u);
   // Verificación por check
   const need = requiredIds(cfg, mode);
   const cfgById = Object.fromEntries(cfg.checks.map((c) => [c.id, c]));
@@ -112,8 +136,8 @@ export function verifyQa({ root, runDir, manifest, mode, now = Date.now(), allow
       const PF = new Findings(); const buf = readArtifact(qaDir, rc, c.artifactFiles[0], PF, c.id);
       if (buf) { const d = evalPlaywright(buf, c, PF); for (const [id, errs] of Object.entries(d)) perCheck[id] = errs; CF.errors.push(...PF.errors.filter((e) => !CF.errors.includes(e))); }
     }
-    if (CF.ok && c.kind === 'axe') { const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id); if (buf) evalAxe(buf, c.axe, CF, manualPending); }
-    if (CF.ok && c.kind === 'lighthouse') { const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id); if (buf) metrics = { ...metrics, ...evalLighthouse(buf, c.lighthouse, CF) }; }
+    if (CF.ok && c.kind === 'axe') { const urls = resolveUrls(c.axe.urls); if (!Array.isArray(urls)) CF.err('ROUTES_UNRESOLVED', c.id); else { const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id); if (buf) evalAxe(buf, { ...c.axe, urls }, CF, manualPending); } }
+    if (CF.ok && c.kind === 'lighthouse') { const urls = resolveUrls(c.lighthouse.urls); if (!Array.isArray(urls)) CF.err('ROUTES_UNRESOLVED', c.id); else { const buf = readArtifact(qaDir, rc, c.artifactFiles[0], CF, c.id); if (buf) metrics = { ...metrics, ...evalLighthouse(buf, { ...c.lighthouse, urls }, CF) }; } }
     for (const p of c.provides || []) if (!(p.id in perCheck)) perCheck[p.id] = CF.errors.length ? [`PROVIDER_CHECK_FAILED: ${c.id}`] : ['PROVIDER_NOT_EVALUATED'];
     perCheck[c.id] = [...(perCheck[c.id] || []), ...CF.errors];
   }

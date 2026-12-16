@@ -1,7 +1,11 @@
-// LSS WEB V10 — pruebas de navegador. La etiqueta [x] en el título define a qué check del contrato contribuye.
+// LSS WEB V10 — pruebas de navegador GENÉRICAS (sirven a cualquier cliente). La etiqueta [x] en el título define a qué check del contrato contribuye.
+// Las rutas se descubren en el sitio construido (V10_ROUTES_FILE); lo propio de cada proyecto está en v10/project.json.
 import { test, expect } from '@playwright/test';
+import { loadRoutes, loadProject } from './lib.mjs';
 
-const ROUTES = ['/', '/privacidad', '/terminos', '/servicios/presencia-digital'];
+const ROUTES = loadRoutes();
+const PROJECT = loadProject();
+const CTA_RE = new RegExp(PROJECT.cta?.primary || '^(https://wa\\.me/|tel:|mailto:|/contacto|#contacto)');
 
 for (const route of ROUTES) {
   test(`[browser] ${route} carga sin errores, con idioma, título y un único h1`, async ({ page }) => {
@@ -11,7 +15,7 @@ for (const route of ROUTES) {
     page.on('response', (r) => { if (r.status() >= 400 && new URL(r.url()).origin === new URL(page.url() || 'http://127.0.0.1:3107').origin) failed.push(`${r.status()} ${r.url()}`); });
     const res = await page.goto(route, { waitUntil: 'networkidle' });
     expect(res?.status()).toBe(200);
-    await expect(page.locator('html')).toHaveAttribute('lang', /^es/);
+    await expect(page.locator('html')).toHaveAttribute('lang', new RegExp('^' + String(PROJECT.locale || 'es').split('-')[0]));
     expect((await page.title()).trim().length).toBeGreaterThan(8);
     await expect(page.locator('h1')).toHaveCount(1);
     expect(errors, errors.join('\n')).toEqual([]);
@@ -22,10 +26,32 @@ for (const route of ROUTES) {
     await page.goto(route, { waitUntil: 'networkidle' });
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     expect(m.sw, `scrollWidth ${m.sw} > clientWidth ${m.cw}`).toBeLessThanOrEqual(m.cw + 1);
-    const offenders = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > document.documentElement.clientWidth + 1 && getComputedStyle(e).position !== 'fixed' && !e.closest('[aria-hidden="true"]'); }).slice(0, 5).map((e) => e.tagName + '.' + e.className));
+    const offenders = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > document.documentElement.clientWidth + 1 && getComputedStyle(e).position !== 'fixed' && !e.closest('[aria-hidden="true"]') && !e.closest('[data-v10-allow-overflow]'); }).slice(0, 5).map((e) => e.tagName + '.' + e.className));
     expect(offenders, `elementos fuera del viewport: ${offenders.join(', ')}`).toEqual([]);
   });
 }
+
+test('[browser] la portada tiene marcos semánticos (main, navegación, pie) y un solo main', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await expect(page.locator('main')).toHaveCount(1);
+  expect(await page.locator('header, nav, [role="navigation"]').count(), 'sin cabecera ni navegación').toBeGreaterThan(0);
+  expect(await page.locator('footer, [role="contentinfo"]').count(), 'sin pie de página').toBeGreaterThan(0);
+});
+
+test('[browser] las imágenes declaran texto alternativo y ninguna está rota', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const bad = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => !i.hasAttribute('alt') || (i.complete && i.naturalWidth === 0 && i.currentSrc)).map((i) => i.currentSrc || i.src).slice(0, 5));
+  expect(bad, `imágenes sin alt o rotas: ${bad.join(', ')}`).toEqual([]);
+});
+
+test('[responsive] la primera pantalla muestra el titular y no necesita desplazamiento horizontal', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const h1 = await page.locator('h1').first().boundingBox();
+  expect(h1, 'h1 sin caja visible').not.toBeNull();
+  expect(h1.y, 'el h1 empieza fuera de la primera pantalla').toBeLessThan(page.viewportSize().height);
+  const sw = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sw).toBeLessThanOrEqual(1);
+});
 
 test('[browser] una ruta inexistente responde 404 con navegación de regreso', async ({ page }) => {
   const res = await page.goto('/ruta-que-no-existe-v10', { waitUntil: 'domcontentloaded' });
@@ -33,11 +59,8 @@ test('[browser] una ruta inexistente responde 404 con navegación de regreso', a
   await expect(page.locator('a[href="/"]').first()).toBeVisible();
 });
 
-/* LÍMITE DEL MOTOR (sondeado en esta máquina): el WebKit de Playwright no lleva el foco a los enlaces con Tab ni con Alt+Tab; solo a
-   controles de formulario y <summary> (política de Safari: «Tab resalta cada elemento» desactivado por defecto). Por eso, en WebKit
-   NO se puede afirmar el recorrido real por teclado de los enlaces: se verifica el orden DOM del primer elemento enfocable y el
-   comportamiento del enlace al recibir el foco, y el recorrido real con Opción+Tab queda como comprobación manual (gate device-qa).
-   Chromium y Firefox sí recorren enlaces con Tab y son los que verifican el recorrido completo. */
+/* LÍMITE DEL MOTOR (sondeado en esta máquina): el WebKit de Playwright no lleva el foco a los enlaces con Tab; solo a controles de formulario y <summary>.
+   Por eso, en WebKit no se afirma el recorrido real por teclado de enlaces; Chromium y Firefox sí lo verifican. */
 const tabKey = 'Tab';
 
 test('[keyboard] el foco avanza con Tab, siempre es visible, tiene nombre accesible y no hay trampas', async ({ page }) => {
@@ -48,8 +71,12 @@ test('[keyboard] el foco avanza con Tab, siempre es visible, tiene nombre accesi
     const info = await page.evaluate(() => {
       const e = document.activeElement; if (!e || e === document.body) return null;
       const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
-      const name = (e.getAttribute('aria-label') || e.textContent || e.getAttribute('title') || '').trim();
-      return { tag: e.tagName, name, w: r.width, h: r.height, outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, shadow: cs.boxShadow !== 'none', bg: cs.backgroundColor, inView: r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, id: e.id, href: e.getAttribute('href') };
+      // Nombre accesible simplificado (orden de la especificación): aria-labelledby, aria-label, <label> asociada o envolvente, contenido, alt/value/title.
+      const byIds = (e.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent || '').join(' ');
+      const byLabel = e.labels && e.labels.length ? [...e.labels].map((l) => l.textContent || '').join(' ') : '';
+      const isBtnInput = e.tagName === 'INPUT' && /^(button|submit|reset)$/i.test(e.getAttribute('type') || '');
+      const name = (byIds || e.getAttribute('aria-label') || byLabel || e.textContent || e.getAttribute('alt') || (isBtnInput ? e.getAttribute('value') : '') || e.getAttribute('title') || '').trim();
+      return { tag: e.tagName, name, w: r.width, h: r.height, outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, shadow: cs.boxShadow !== 'none', href: e.getAttribute('href') };
     });
     if (!info) { left = true; break; }
     seen.push(info);
@@ -75,18 +102,19 @@ test('[keyboard] el primer Tab ofrece saltar al contenido y Enter mueve el foco 
   await expect(page.locator(first.href)).toBeVisible();
 });
 
-test('[keyboard] el menú móvil se abre con teclado, expone aria-expanded y Escape devuelve el foco al botón', async ({ page }) => {
+test('[keyboard] el menú móvil (si existe) se abre con teclado, expone aria-expanded y Escape devuelve el foco; si no hay menú, la navegación es visible', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  const toggle = page.locator('button.nav-toggle');
-  if (await toggle.isVisible()) {
+  const toggle = page.locator('header button[aria-expanded], nav button[aria-expanded], button.nav-toggle').first();
+  if (await toggle.count() && await toggle.isVisible()) {
     await toggle.focus(); await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(toggle).toBeFocused();
   } else {
-    await expect(page.locator('.nav-links a').first()).toBeVisible();
-    const n = await page.locator('.nav-links a').count(); expect(n).toBeGreaterThan(1);
+    const links = page.locator('header a[href], nav a[href]');
+    expect(await links.count(), 'sin menú desplegable y sin enlaces de navegación visibles').toBeGreaterThan(0);
+    await expect(links.first()).toBeVisible();
   }
 });
 
@@ -111,19 +139,25 @@ test('[reduced-motion] la información esencial sigue visible con movimiento red
   expect(hidden, 'contenido oculto por animación de entrada con movimiento reducido').toBe(0);
 });
 
-test('[cta] los CTA de WhatsApp son enlaces seguros, con destino válido y uno es visible sin desplazarse', async ({ page }) => {
+test('[cta] hay una acción principal de contacto con destino válido y visible sin desplazarse', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  const links = await page.locator('a[href^="https://wa.me/"]').evaluateAll((as) => as.map((a) => ({ href: a.href, target: a.target, rel: a.rel, vis: (() => { const r = a.getBoundingClientRect(); const cs = getComputedStyle(a); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.top < innerHeight && r.bottom > 0; })() })));
-  expect(links.length, 'no hay CTA de WhatsApp').toBeGreaterThan(0);
-  for (const l of links) { expect(l.href).toMatch(/^https:\/\/wa\.me\/\d{10,15}(\?text=.+)?$/); if (l.target === '_blank') expect(l.rel).toMatch(/noopener/); }
-  expect(links.some((l) => l.vis), 'ningún CTA visible en el primer viewport (puede estar solo en el menú móvil)').toBe(true);
+  const links = await page.locator('a[href]').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href') || '', abs: a.href, target: a.target, rel: a.rel, vis: (() => { const r = a.getBoundingClientRect(); const cs = getComputedStyle(a); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.top < innerHeight && r.bottom > 0; })() })));
+  const cta = links.filter((l) => CTA_RE.test(l.href) || CTA_RE.test(l.abs));
+  expect(cta.length, `no hay CTA que cumpla ${CTA_RE} (ver project.cta.primary)`).toBeGreaterThan(0);
+  for (const l of cta) {
+    if (/^https:\/\/wa\.me\//.test(l.abs)) expect(l.abs).toMatch(/^https:\/\/wa\.me\/\d{10,15}(\?text=.+)?$/);
+    if (/^mailto:/.test(l.href)) expect(l.href).toMatch(/^mailto:[^@\s]+@[^@\s]+\.[a-z]{2,}(\?.*)?$/i);
+    if (/^tel:/.test(l.href)) expect(l.href).toMatch(/^tel:\+?\d{7,15}$/);
+    if (l.target === '_blank') expect(l.rel).toMatch(/noopener/);
+  }
+  expect(cta.some((l) => l.vis), 'ningún CTA visible en el primer viewport (puede estar solo en el menú móvil)').toBe(true);
 });
 
-test('[cta] los enlaces mailto/tel y de redes tienen formato válido y los CTA tienen objetivo táctil ≥ 24 px', async ({ page }) => {
+test('[cta] enlaces mailto/tel con formato válido y controles con objetivo táctil ≥ 24 px', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  const bad = await page.evaluate(() => [...document.querySelectorAll('a[href^="mailto:"],a[href^="tel:"]')].filter((a) => !(/^mailto:[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(a.getAttribute('href')) || /^tel:\+?\d{7,15}$/.test(a.getAttribute('href')))).map((a) => a.getAttribute('href')));
+  const bad = await page.evaluate(() => [...document.querySelectorAll('a[href^="mailto:"],a[href^="tel:"]')].filter((a) => !(/^mailto:[^@\s]+@[^@\s]+\.[a-z]{2,}(\?.*)?$/i.test(a.getAttribute('href')) || /^tel:\+?\d{7,15}$/.test(a.getAttribute('href')))).map((a) => a.getAttribute('href')));
   expect(bad).toEqual([]);
-  const small = await page.evaluate(() => [...document.querySelectorAll('a.btn, button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.width < 24 || r.height < 24); }).map((e) => e.outerHTML.slice(0, 80)));
+  const small = await page.evaluate(() => [...document.querySelectorAll('button, [role="button"], a.btn, a[class*="btn"], a[class*="cta"], a[class*="button"]')].filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return cs.display !== 'none' && r.width > 0 && (r.width < 24 || r.height < 24); }).map((e) => e.outerHTML.slice(0, 80)));
   expect(small, `objetivos < 24 px (WCAG 2.5.8): ${small.join(' | ')}`).toEqual([]);
 });
 
@@ -131,66 +165,4 @@ test('[visual] captura de página completa estable (regresión visual; baseline 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page).toHaveScreenshot('home.png', { fullPage: true, maxDiffPixelRatio: 0.01 });
-});
-
-/* ───────────── [consent] Aviso de medición opcional: comportamiento ACTUAL (red de seguridad antes de cualquier cambio del banner) ─────────────
-   Contrato que se afirma: (1) antes de «Permitir» no se solicita NADA a Google ni a Meta; (2) la decisión se guarda y persiste; (3) «Permitir» carga la
-   biblioteca de Google solo entonces; (4) revocar limpia las cookies de medición. Las peticiones a terceros se interceptan y se responden vacías: no hay tráfico real.
-   Los botones se buscan por prefijo («Rechazar…»/«Permitir…») porque el sustantivo cambia según haya o no ID de Meta (.env.local no versionado). */
-const CONSENT_KEY = 'lss-tracking-consent-v2';
-const TRACKERS = /googletagmanager\.com|google-analytics\.com|connect\.facebook\.net|facebook\.com\/tr/;
-async function watchTrackers(page) {
-  const seen = [];
-  await page.route(TRACKERS, (route) => { seen.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }); });
-  return seen;
-}
-const consentValue = (page) => page.evaluate((k) => localStorage.getItem(k), CONSENT_KEY);
-
-test('[consent] primera visita: se muestra el aviso y no se solicita nada a Google ni a Meta', async ({ page }) => {
-  const seen = await watchTrackers(page);
-  await page.goto('/', { waitUntil: 'networkidle' });
-  await expect(page.getByRole('dialog', { name: 'Preferencias de privacidad' })).toBeVisible();
-  expect(await consentValue(page)).toBeNull();
-  expect(seen, `peticiones a terceros antes del consentimiento: ${seen.join(', ')}`).toEqual([]);
-  expect(await page.evaluate(() => typeof window.gtag)).toBe('undefined');
-  expect(await page.locator('script[src*="googletagmanager"]').count()).toBe(0);
-});
-
-test('[consent] rechazar: se guarda «no», el aviso desaparece, persiste al recargar y no hay tráfico de terceros', async ({ page }) => {
-  const seen = await watchTrackers(page);
-  await page.goto('/', { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /^Rechazar/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Preferencias de privacidad' })).toHaveCount(0);
-  expect(await consentValue(page)).toBe('no');
-  await page.reload({ waitUntil: 'networkidle' });
-  await expect(page.getByRole('dialog', { name: 'Preferencias de privacidad' })).toHaveCount(0);
-  expect(await consentValue(page)).toBe('no');
-  expect(seen, `peticiones a terceros tras rechazar: ${seen.join(', ')}`).toEqual([]);
-});
-
-test('[consent] permitir: se guarda «yes» y solo entonces se solicita la biblioteca de Google; la decisión persiste', async ({ page }) => {
-  const seen = await watchTrackers(page);
-  await page.goto('/', { waitUntil: 'networkidle' });
-  expect(seen).toEqual([]);
-  await page.getByRole('button', { name: /^Permitir/ }).click();
-  await expect.poll(() => seen.some((u) => /googletagmanager\.com\/gtag\/js\?id=G-[A-Z0-9]+/.test(u)), { timeout: 8000 }).toBe(true);
-  expect(await consentValue(page)).toBe('yes');
-  await expect(page.getByRole('dialog', { name: 'Preferencias de privacidad' })).toHaveCount(0);
-  const antes = seen.length;
-  await page.reload({ waitUntil: 'networkidle' });
-  await expect(page.getByRole('dialog', { name: 'Preferencias de privacidad' })).toHaveCount(0);
-  await expect.poll(() => seen.length, { timeout: 8000 }).toBeGreaterThan(antes);
-});
-
-test('[consent] revocar desde «Preferencias de privacidad» tras aceptar: guarda «no» y borra las cookies _ga', async ({ page, context, baseURL }) => {
-  await watchTrackers(page);
-  await context.addInitScript((k) => { try { if (localStorage.getItem(k) === null) localStorage.setItem(k, 'yes'); } catch { /* sin almacenamiento */ } }, CONSENT_KEY);
-  await context.addCookies([{ name: '_ga', value: 'GA1.1.111.222', url: baseURL }, { name: '_ga_ABC123', value: 'GS1.1.111.222', url: baseURL }]);
-  await page.goto('/', { waitUntil: 'networkidle' });
-  expect(await consentValue(page)).toBe('yes');
-  await page.getByRole('button', { name: 'Preferencias de privacidad' }).click();
-  await expect(page.getByRole('dialog', { name: 'Preferencias de privacidad' })).toBeVisible();
-  await page.getByRole('button', { name: /^Rechazar/ }).click();
-  await expect.poll(async () => (await context.cookies()).filter((c) => c.name === '_ga' || c.name.startsWith('_ga_')).length, { timeout: 8000 }).toBe(0);
-  await expect.poll(() => consentValue(page).catch(() => null), { timeout: 8000 }).toBe('no');
 });

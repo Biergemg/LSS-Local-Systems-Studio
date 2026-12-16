@@ -15,6 +15,8 @@ import { makeFixture, legitHotfix, doc, prose, REAL } from './fixture.mjs';
 
 import { spawnSync as _sp } from 'node:child_process';
 const await_free_spawn = () => ({ spawnSync: _sp });
+import { execFileSync as _ef } from 'node:child_process';
+const require_cp = () => ({ execFileSync: _ef, spawnSync: _sp });
 const _sp_ = _sp;
 const results = [];
 const fixtures = [];
@@ -37,7 +39,7 @@ const has = (arr, code, m = 'códigos') => { if (!arr.some((x) => x.includes(cod
 const gate = (res, g) => { if (!res.gates[g]) throw new Error(`gate ${g} no es efectivo: ${res.effective}`); return res.gates[g]; };
 const notAuthorized = (res) => eq(res.release.publication, 'NOT_AUTHORIZED', 'publicación');
 const CRIT = readJson(join(REAL, 'v10', 'rubric', 'rubric.json')).criteria.map((c) => c.id);
-const BASE = [4, 3, 4, 5, 3, 4, 3, 4, 4, 3, 4, 5];
+const BASE = [4, 3, 4, 5, 3, 4, 3, 4, 4, 3, 4, 5, 4, 4, 4, 4];
 
 function review(fx, id, res, key, { blind = false, offset = 0, scores } = {}) {
   const sc = scores || Object.fromEntries(CRIT.map((c, i) => [c, Math.max(3, Math.min(5, BASE[i] + offset))]));
@@ -420,6 +422,144 @@ await t('T39', 19, 'Con objetivos confirmados solo cuentan los paquetes aplicabl
   return r3.out.trim().slice(0, 200);
 });
 
+await t('T45', 18, 'Sitio estático verificado deja fuera los binarios opcionales de plataforma; sin la doble confirmación, o con una LGPL NO opcional, sigue fallando', 'check-licenses alcance estático', () => {
+  const staticFiles = { 'v10/project.json': { build: { serve: 'static', dir: 'out' } }, 'next.config.mjs': "export default { output: 'export', images: { unoptimized: true } };" };
+  const ok = runLic(staticFiles); eq(ok.code, 0, 'estático verificado'); has([ok.out], 'LICENSES OK'); has([ok.out], 'sitio estático exportable verificado');
+  const noCfg = runLic({ 'v10/project.json': staticFiles['v10/project.json'] }); eq(noCfg.code, 1, 'sin next.config que lo confirme no se declara estático');
+  const optimized = runLic({ ...staticFiles, 'next.config.mjs': "export default { output: 'export' };" }); eq(optimized.code, 1, 'sin images.unoptimized (sharp podría usarse) sigue fallando');
+  const server = runLic({ ...staticFiles, 'v10/project.json': { build: { serve: 'next' } } }); eq(server.code, 1, 'con servidor Node se evalúan todas las plataformas');
+  const commented = runLic({ ...staticFiles, 'next.config.mjs': "// output: 'export', unoptimized: true\nexport default {};" }); eq(commented.code, 1, 'texto en comentarios no cuenta');
+  return ok.out.trim().slice(0, 160);
+});
+
+await t('T47', 21, 'Solo infraestructura (navegador) o presupuesto de rendimiento excedido permiten avanzar el prototipo, pero un fallo real del sitio, aun sin etiqueta, NO se confunde con infraestructura', 'isPublicationOnly + evalPlaywright', async () => {
+  const { isPublicationOnly } = await import('../lib/qa-eval.mjs');
+  const only = pwJson([{ title: '[browser] / carga', project: 'chromium-390', status: 'expected', last: 'passed' }, { title: '[browser] / carga', project: 'firefox-390', status: 'unexpected', last: 'failed', msg: 'browserType.launch: Failed to launch the browser process.' }], { expected: 1, unexpected: 1 });
+  const F1 = new Findings(); const d1 = evalPlaywright(only, pwSpec, F1);
+  const per1 = { e2e: [...F1.errors], browser: d1.browser };
+  eq(isPublicationOnly(per1, ['CHECK_NOT_VERIFIED: e2e: PLAYWRIGHT_FAILURES: 1', 'CHECK_NOT_VERIFIED: browser: BROWSER_UNAVAILABLE: x']), true, 'solo infraestructura');
+  const real = pwJson([{ title: '[browser] / carga', project: 'chromium-390', status: 'unexpected', last: 'failed', msg: 'Error: expect(locator).toBeVisible() failed' }, { title: '[browser] / carga', project: 'firefox-390', status: 'unexpected', last: 'failed', msg: 'browserType.launch: Failed to launch the browser process.' }], { expected: 0, unexpected: 2 });
+  const F2 = new Findings(); const d2 = evalPlaywright(real, pwSpec, F2);
+  has(F2.errors, 'SITE_TEST_FAILED'); eq(isPublicationOnly({ e2e: [...F2.errors], browser: d2.browser }, ['CHECK_NOT_VERIFIED: e2e: x']), false, 'un fallo real convive con la infraestructura: sigue BLOQUEADO');
+  const untagged = pwJson([{ title: 'sin etiqueta', project: 'chromium-390', status: 'unexpected', last: 'failed', msg: 'Error: boom' }, { title: '[browser] / carga', project: 'firefox-390', status: 'unexpected', last: 'failed', msg: 'browserType.launch: Failed to launch' }], { expected: 0, unexpected: 2 });
+  const F3 = new Findings(); const d3 = evalPlaywright(untagged, pwSpec, F3); eq(isPublicationOnly({ e2e: [...F3.errors], browser: d3.browser }, ['CHECK_NOT_VERIFIED: e2e: x']), false, 'fallo sin etiqueta no se oculta');
+  eq(isPublicationOnly({ lint: ['CHECK_FAILED: lint paso 0: exit=1'], e2e: ['BROWSER_UNAVAILABLE: firefox-390'] }, ['CHECK_NOT_VERIFIED: lint: x']), false, 'otro check fallido no es infraestructura');
+  eq(isPublicationOnly({ e2e: ['BROWSER_UNAVAILABLE: firefox-390'] }, ['QA_COMMIT_MISMATCH']), false, 'un error de procedencia no se suaviza');
+  eq(isPublicationOnly({ performance: ['BUDGET_EXCEEDED: /@mobile.lcpMs: 5002 > 2500'] }, ['CHECK_NOT_VERIFIED: performance: BUDGET_EXCEEDED: x']), true, 'presupuesto excedido solo bloquea publicar');
+  eq(isPublicationOnly({ performance: ['BUDGET_EXCEEDED: x'], accessibility: ['AXE_VIOLATION: /@320: color-contrast (serious)'] }, ['CHECK_NOT_VERIFIED: performance: x', 'CHECK_NOT_VERIFIED: accessibility: x']), false, 'una violación de accesibilidad sigue bloqueando el prototipo');
+  eq(isPublicationOnly({ performance: ['LIGHTHOUSE_RUNS_MISSING: x'] }, ['CHECK_NOT_VERIFIED: performance: x']), false, 'Lighthouse sin ejecutar no es presupuesto excedido');
+  return 'infra y presupuesto separados de hallazgos reales';
+});
+await t('T48', 22, 'Política de vista previa: por defecto solo localhost (no responde por la IP de la red); con token, sin él → 401 y con él la cookie abre el sitio', 'preview.mjs + server.mjs token', async () => {
+  const { startServer } = await import('../qa/scripts/lib/server.mjs');
+  const { networkInterfaces } = await import('node:os');
+  const { spawn } = await import('node:child_process');
+  const dir = mkdtempSync(join(tmpdir(), 'v10prev-'));
+  try {
+    const put = (rel, c) => { const f = join(dir, rel); mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, typeof c === 'string' ? c : JSON.stringify(c)); };
+    put('v10/project.json', { schema: 'lss-web-v10/project/1', build: { dir: 'out', serve: 'static' } }); put('out/index.html', '<h1>privado</h1>'); put('out/otra/index.html', '<h1>otra</h1>');
+    // 1) token
+    const s = await startServer(4900 + Math.floor(Math.random() * 90), dir, { host: '127.0.0.1', token: 'abc123' });
+    try {
+      const sin = await fetch(s.base + '/'); eq(sin.status, 401, 'sin token'); has([await sin.text()], 'Acceso restringido');
+      const mal = await fetch(s.base + '/?k=otro'); eq(mal.status, 401, 'token incorrecto');
+      const ok = await fetch(s.base + '/otra/?k=abc123', { redirect: 'manual' }); eq(ok.status, 302, 'token correcto redirige'); const ck = ok.headers.get('set-cookie') || ''; has([ck], 'v10k=abc123'); has([ck], 'HttpOnly');
+      const con = await fetch(s.base + '/otra/', { headers: { cookie: 'v10k=abc123' } }); eq(con.status, 200, 'con cookie'); has([await con.text()], 'otra');
+      const robado = await fetch(s.base + '/otra/', { headers: { cookie: 'v10k=xyz' } }); eq(robado.status, 401, 'cookie falsa');
+    } finally { await s.close(); }
+    // 2) por defecto: solo loopback
+    const ip = Object.values(networkInterfaces()).flat().find((n) => n && n.family === 'IPv4' && !n.internal)?.address;
+    const port = 4990 + Math.floor(Math.random() * 9);
+    const { readdirSync } = await import('node:fs');
+    put('v10/scripts/preview.mjs', readFileSync(join(REAL, 'v10', 'scripts', 'preview.mjs'), 'utf8'));
+    for (const f of readdirSync(join(REAL, 'v10', 'qa', 'scripts', 'lib'))) put(`v10/qa/scripts/lib/${f}`, readFileSync(join(REAL, 'v10', 'qa', 'scripts', 'lib', f), 'utf8'));
+    const child = spawn(process.execPath, [join(dir, 'v10', 'scripts', 'preview.mjs'), '--port', String(port)], { cwd: tmpdir(), stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = ''; child.stdout.on('data', (d) => (out += d));
+    try {
+      for (let i = 0; i < 40 && !out.includes('Ctrl+C'); i++) await new Promise((r) => setTimeout(r, 150));
+      has([out], 'Solo en esta computadora'); if (/EXPOSICI/.test(out)) throw new Error('el modo por defecto no debe exponer a la red');
+      eq((await fetch(`http://127.0.0.1:${port}/`)).status, 200, 'localhost responde');
+      if (ip) { let refused = false; try { await fetch(`http://${ip}:${port}/`, { signal: AbortSignal.timeout(2500) }); } catch { refused = true; } eq(refused, true, `la IP de la red (${ip}) NO debe responder por defecto`); }
+    } finally { child.kill(); await new Promise((r) => { child.once('exit', r); setTimeout(r, 2000); }); }
+    return 'localhost por defecto; token y cookie verificados';
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+await t('T49', 23, 'Seguridad genérica: secretos versionados, contenido mixto, script de terceros, sourcemaps y cabeceras ausentes fallan; la auditoría de dependencias no ejecutada NUNCA cuenta como aprobada', 'check-security', () => {
+  const { execFileSync, spawnSync } = require_cp();
+  const run = (files, env = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), 'v10sec-'));
+    try {
+      const put = (rel, c) => { const f = join(dir, rel); mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, typeof c === 'string' ? c : JSON.stringify(c)); };
+      put('v10/project.json', { schema: 'lss-web-v10/project/1', build: { dir: 'out', serve: 'static' } });
+      put('package-lock.json', { lockfileVersion: 3, packages: {} });
+      put('out/index.html', '<!doctype html><title>x</title><a href="https://wa.me/1" target="_blank" rel="noopener noreferrer">w</a>');
+      put('out/_headers', '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src \'self\'\n');
+      put('src/a.ts', 'export const a = 1;\n');
+      for (const [k, v] of Object.entries(files)) put(k, v);
+      execFileSync('git', ['init', '-q'], { cwd: dir }); execFileSync('git', ['add', '-A', '-f'], { cwd: dir });
+      const r = spawnSync(process.execPath, [join(REAL, 'v10', 'qa', 'scripts', 'check-security.mjs')], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...env } });
+      return { code: r.status, out: `${r.stdout}${r.stderr}` };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const skip = { V10_SECURITY_SKIP_AUDIT: '1' };
+  const limpio = run({}, skip); eq(limpio.code, 3, 'auditoría omitida ≠ aprobado'); has([limpio.out], 'SECURITY INCOMPLETE'); if (/SECURITY OK/.test(limpio.out)) throw new Error('no debe imprimir SECURITY OK sin auditar');
+  const sec = run({ 'src/k.ts': "export const k = 'sk_live_" + 'a1b2c3d4e5f6g7h8i9j0' + "';\n" }, skip); eq(sec.code, 1, 'secreto'); has([sec.out], 'SECRET_PATTERN');
+  const env = run({ '.env': 'TOKEN=abc\n' }, skip); eq(env.code, 1, '.env versionado'); has([env.out], 'SECRET_FILE_TRACKED');
+  const mixto = run({ 'out/m.html': '<img src="http://cdn.ejemplo.com/a.png">' }, skip); has([mixto.out], 'MIXED_CONTENT');
+  const tercero = run({ 'out/t.html': '<script src="https://cdn.ejemplo.com/x.js"></script>' }, skip); has([tercero.out], 'THIRD_PARTY_SCRIPT');
+  const blank = run({ 'out/b.html': '<a href="https://x.com" target="_blank">x</a>' }, skip); has([blank.out], 'TARGET_BLANK_WITHOUT_NOOPENER');
+  const map = run({ 'out/a.js.map': '{}' }, skip); has([map.out], 'SOURCEMAPS_PUBLISHED');
+  const sinHdr = run({ 'out/_headers': '/*\n  X-Frame-Options: DENY\n' }, skip); has([sinHdr.out], 'SECURITY_HEADER_MISSING');
+  return 'secretos, mixto, terceros, noopener, sourcemaps y cabeceras detectados';
+});
+await t('T50', 24, 'Licencias: las tipografías OFL-1.1 (paquetes @fontsource) se permiten; una licencia copyleft fuerte en producción sigue exigiendo excepción humana', 'check-licenses allowlist', () => {
+  const lock = (lic) => ({ lockfileVersion: 3, packages: { '': { name: 'x' }, 'node_modules/@fontsource/ejemplo': { version: '1.0.0', license: lic } } });
+  const ofl = runLic({ 'package-lock.json': lock('OFL-1.1') }); eq(ofl.code, 0, 'OFL-1.1 permitida'); has([ofl.out], 'LICENSES OK');
+  const gpl = runLic({ 'package-lock.json': lock('GPL-3.0-only') }); eq(gpl.code, 1, 'GPL no se aprueba sola'); has([gpl.out], 'requiere excepción revisada');
+  return 'OFL permitida; GPL sigue bloqueada';
+});
+await t('T51', 25, 'Licencias de sitio estático: sharp/libvips opcionales y MPL-2.0 de herramientas de build se aceptan SOLO con estático verificado; sin él, o con LGPL no opcional, siguen bloqueando', 'check-licenses estático + build tools', () => {
+  const staticFiles = { 'v10/project.json': { build: { serve: 'static', dir: 'out' } }, 'astro.config.mjs': "export default { output: 'static' };" };
+  const lock = { lockfileVersion: 3, packages: { '': { name: 'x' }, 'node_modules/a': { version: '1', license: 'MIT' }, 'node_modules/@img/sharp-wasm32': { version: '1', license: 'Apache-2.0 AND LGPL-3.0-or-later AND MIT', optional: true }, 'node_modules/lightningcss': { version: '1', license: 'MPL-2.0' } } };
+  const est = runLic({ ...staticFiles, 'package-lock.json': lock }); eq(est.code, 0, 'estático Astro verificado'); has([est.out], 'herramienta de build');
+  const sin = runLic({ 'package-lock.json': lock }); eq(sin.code, 1, 'sin estático verificado'); has([sin.out], 'requiere excepción');
+  const lgplNo = runLic({ ...staticFiles, 'package-lock.json': { ...lock, packages: { ...lock.packages, 'node_modules/b': { version: '1', license: 'LGPL-3.0-or-later' } } } }); eq(lgplNo.code, 1, 'LGPL no opcional sigue bloqueando'); has([lgplNo.out], 'node_modules/b'.replace('node_modules/', ''));
+  const gplBuild = runLic({ ...staticFiles, 'package-lock.json': { ...lock, packages: { ...lock.packages, 'node_modules/c': { version: '1', license: 'GPL-3.0-only' } } } }); eq(gplBuild.code, 1, 'GPL no se aprueba por ser estático');
+  return est.out.trim().slice(0, 200);
+});
+await t('T52', 26, 'CSS construido: el shorthand font con porcentaje (que el navegador descarta en silencio, caso real de Astro 7) y los @import remotos fallan; el CSS válido pasa', 'check-css', () => {
+  const run = (css) => {
+    const dir = mkdtempSync(join(tmpdir(), 'v10css-'));
+    try {
+      const put = (rel, c) => { const f = join(dir, rel); mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, typeof c === 'string' ? c : JSON.stringify(c)); };
+      put('v10/project.json', { schema: 'lss-web-v10/project/1', build: { dir: 'out', serve: 'static' } }); put('out/index.html', '<!doctype html><title>x</title><h1>x</h1>'); put('out/a.css', css);
+      const r = _sp(process.execPath, [join(REAL, 'v10', 'qa', 'scripts', 'check-css.mjs')], { cwd: dir, encoding: 'utf8' }); return { code: r.status, out: `${r.stdout}${r.stderr}` };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const ok = run(".a{font:850 24px/1 'Archivo Variable',sans-serif;font-stretch:118%}.b{font:500 clamp(14px,2vw,20px) system-ui}"); eq(ok.code, 0, 'CSS válido'); has([ok.out], 'CSS OK');
+  const bad = run('.a{font:850 118% 24px/1 Archivo Variable,sans-serif}'); eq(bad.code, 1, 'shorthand con porcentaje'); has([bad.out], 'CSS_INVALID_FONT_SHORTHAND');
+  const imp = run('@import url("https://fonts.googleapis.com/css2?family=X");.a{color:red}'); eq(imp.code, 1, '@import remoto'); has([imp.out], 'CSS_REMOTE_IMPORT');
+  return 'shorthand inválido y @import remoto detectados';
+});
+await t('T46', 20, 'Servidor estático de QA resuelve las precargas RSC de Next (con y sin grupos de rutas) y no sirve fuera de la carpeta', 'servidor estático de QA', async () => {
+  const { startServer } = await import('../qa/scripts/lib/server.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'v10srv-'));
+  try {
+    const put = (rel, c) => { const f = join(dir, rel); mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, typeof c === 'string' ? c : JSON.stringify(c)); };
+    put('v10/project.json', { schema: 'lss-web-v10/project/1', build: { dir: 'out', serve: 'static' } });
+    put('out/index.html', '<h1>home</h1>'); put('out/404.html', 'nf');
+    put('out/concepto/__next.concepto/__PAGE__.txt', 'rsc-plano'); put('out/ruta/__next.!KGEp/ruta/__PAGE__.txt', 'rsc-grupo');
+    const s = await startServer(0 + 4301 + Math.floor(Math.random() * 500), dir);
+    try {
+      const get = async (p) => { const r = await fetch(s.base + p); return { st: r.status, tx: await r.text() }; };
+      const a = await get('/concepto/__next.concepto.__PAGE__.txt?_rsc=x'); eq(a.st, 200, 'precarga plana'); eq(a.tx, 'rsc-plano', 'contenido');
+      const b = await get('/ruta/__next.!KGEp.ruta.__PAGE__.txt?_rsc=y'); eq(b.st, 200, 'precarga con grupo'); eq(b.tx, 'rsc-grupo', 'contenido grupo');
+      const c = await get('/concepto/__next.concepto.NO_EXISTE.txt'); eq(c.st, 404, 'lo inexistente sigue siendo 404');
+      return 'precargas RSC servidas';
+    } finally { await s.close(); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 // ───────────────────────── Huecos revelados por las pruebas de mutación (ronda 3; v10/evidence/mutation) ─────────────────────────
 // M03/M06/M08 sobrevivieron a la suite de 56 pruebas: ninguna ejercía estas ramas por separado. Estas pruebas cierran los huecos; no cambian el verificador.
 await t('T40', 5, 'Principal con rol owner que figura como constructor en el manifiesto no puede aprobar su propio trabajo (SIGNER_IS_BUILDER)', 'separación de funciones por identidad del constructor', () => {
@@ -460,6 +600,175 @@ await t('T44', 3, 'Con --require-ci (requireCi) un QA de procedencia LOCAL queda
   const strict = f.derive(id, { requireCi: true }); has(gate(strict, 'technical-qa').reasons, 'QA_CI_ATTESTATION_REQUIRED'); eq(gate(strict, 'technical-qa').state, 'BLOCKED');
   const cli = (extra) => spawnSync(process.execPath, [join(f.dir, 'v10', 'scripts', 'verify-run.mjs'), id, '--root', f.dir, '--require', 'technical', ...extra], { encoding: 'utf8' });
   eq(cli([]).status, 0, 'CLI sin --require-ci'); eq(cli(['--require-ci']).status, 1, 'CLI con --require-ci rechaza la procedencia local'); return gate(strict, 'technical-qa').reasons[0];
+});
+
+
+// ───────────────────────── Ejecución verificable de skills especializadas (10.4.0) ────────────────────────
+// Causa raíz que corrigen: la validación aprobaba sitios sin que ninguna skill se hubiera ejecutado. Se prueban sobre archivos reales y el repo Git del fixture.
+const { validateSkillRuns } = await import('../lib/skills.mjs');
+function skillFx(f, id, { skill = 'ui-ux-pro-max', procedure = true, mut = null } = {}) {
+  const gateId = 'concepts'; const mdPath = join(f.dir, `${skill}.SKILL.md`); const md = `---\nname: ${skill}\ndescription: skill de prueba\n---\ncuerpo de la skill de prueba\n`;
+  writeFileSync(mdPath, md); const toolId = 'toolu_TEST' + Math.random().toString(16).slice(2, 8); const tr = join(f.dir, 'transcript.jsonl');
+  writeFileSync(tr, JSON.stringify({ timestamp: '2026-11-10T10:00:00.000Z', sessionId: 's1', message: { content: [{ type: 'tool_use', id: toolId, name: 'Skill', input: { skill } }] } }) + '\n');
+  const inp = prose(1, 60); const out = prose(2, 60); f.write(id, 'in.md', inp); f.write(id, 'out.md', out); const log = `# skill=${skill}\n# command: python search.py x\n# exit: 0\n\nresultado real del procedimiento de la skill de prueba\n`; f.write(id, 'skills/logs/p.log', log);
+  const rec = { schema: 'lss-web-v10/skill-run/1', status: 'EXECUTED', skill, gate: gateId, recordedAt: '2026-11-10T11:00:00.000Z',
+    skillMd: { path: mdPath, sha256: sha256(Buffer.from(md)), name: skill, version: null },
+    invocation: { mechanism: 'claude-code-skill-tool', toolUseId: toolId, transcript: tr },
+    procedures: procedure ? [{ command: 'python search.py x', exit: 0, log: 'skills/logs/p.log', logSha256: sha256(Buffer.from(log)) }] : [],
+    input: { file: 'in.md', sha256: sha256(Buffer.from(inp)) }, output: { file: 'out.md', sha256: sha256(Buffer.from(out)) },
+    decisions: ['Se eligió una paleta sobria por la expectativa del sector clínico → app/page.tsx', 'Motivo ilustrativo infantil: rechazada por no encajar con la especialidad', 'Se fijó la pareja tipográfica por legibilidad móvil en app/page.tsx:12'],
+    implemented: { files: ['app/page.tsx'] }, verification: { note: 'Capturas a 390 y 1440 revisadas tras aplicar el sistema de diseño.' } };
+  if (mut) mut(rec); f.write(id, `skills/${gateId}.${skill}.json`, JSON.stringify(rec));
+  return { gateId, skill, tr, toolId, run: ({ extra = {}, stage = 'explore' } = {}) => { const F = new Findings(); const d = validateSkillRuns([{ skill, required: true, procedure: true, minDecisions: 3, ...extra }], { root: f.dir, runDir: f.runDir(id), gateId, commit: f.g('rev-parse', 'HEAD'), stage }, F); return { F, d }; } };
+}
+await t('T45', 'skills', 'Sin registro de ejecución de la skill obligatoria el gate falla (SKILL_RUN_MISSING): mencionarla en un documento no basta', 'contrato de skills', () => {
+  const f = mk(); const id = f.newRun(); const F = new Findings(); validateSkillRuns([{ skill: 'impeccable', required: true, procedure: true }], { root: f.dir, runDir: f.runDir(id), gateId: 'critique', commit: f.g('rev-parse', 'HEAD') }, F);
+  has(F.errors, 'SKILL_RUN_MISSING'); return F.errors[0];
+});
+await t('T46', 'skills', 'Control positivo: un registro completo (SKILL.md, invocación en transcripción, procedimiento con log, entrada distinta de la salida, decisiones, archivo en el commit) pasa', 'positivo', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id); const { F, d } = s.run(); eq(F.errors.length, 0, 'errores: ' + JSON.stringify(F.errors)); eq(d[0].provenance, 'TRANSCRIPT_VERIFIED'); return d[0];
+});
+await t('T47', 'skills', 'SKILL.md alterado tras el registro (SKILL_MD_HASH_MISMATCH) y archivo inexistente (SKILL_MD_NOT_FOUND)', 'sha del SKILL.md', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id); writeFileSync(join(f.dir, 'ui-ux-pro-max.SKILL.md'), '---\nname: ui-ux-pro-max\n---\nalterado\n');
+  has(s.run().F.errors, 'SKILL_MD_HASH_MISMATCH'); const id2 = f.newRun(); const s2 = skillFx(f, id2, { mut: (r) => { r.skillMd.path = join(f.dir, 'no-existe.md'); } }); has(s2.run().F.errors, 'SKILL_MD_NOT_FOUND'); return 'ok';
+});
+await t('T48', 'skills', 'Invocación inventada o de OTRA skill: SKILL_INVOCATION_NOT_FOUND (una invocación de lss-web-v10 no demuestra ui-ux-pro-max)', 'invocación real', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id, { mut: (r) => { r.invocation.toolUseId = 'toolu_INVENTADO'; } }); has(s.run().F.errors, 'SKILL_INVOCATION_NOT_FOUND');
+  const id2 = f.newRun(); const s2 = skillFx(f, id2, { skill: 'impeccable' }); writeFileSync(join(f.dir, 'transcript.jsonl'), JSON.stringify({ timestamp: '2026-11-10T10:00:00.000Z', message: { content: [{ type: 'tool_use', id: 'toolu_OTRA', name: 'Skill', input: { skill: 'lss-web-v10' } }] } }) + '\n');
+  has(s2.run().F.errors, 'SKILL_INVOCATION_NOT_FOUND'); const id3 = f.newRun(); const s3 = skillFx(f, id3, { mut: (r) => { r.invocation.mechanism = 'manual'; } }); has(s3.run().F.errors, 'SKILL_INVOCATION_MISSING'); return 'ok';
+});
+await t('T49', 'skills', 'Procedimiento ejecutable sin log válido, con exit distinto de 0 o log alterado: SKILL_PROCEDURE_NOT_EXECUTED / SKILL_PROCEDURE_LOG_TAMPERED', 'procedimiento real', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id, { procedure: false }); has(s.run().F.errors, 'SKILL_PROCEDURE_NOT_EXECUTED');
+  const id2 = f.newRun(); const s2 = skillFx(f, id2, { mut: (r) => { r.procedures[0].exit = 1; } }); has(s2.run().F.errors, 'SKILL_PROCEDURE_NOT_EXECUTED');
+  const id3 = f.newRun(); const s3 = skillFx(f, id3); f.write(id3, 'skills/logs/p.log', '# editado a mano después de ejecutar, con texto suficiente para pasar el tamaño mínimo\n'); has(s3.run().F.errors, 'SKILL_PROCEDURE_LOG_TAMPERED'); return 'ok';
+});
+await t('T50', 'skills', 'Salida idéntica a la entrada, decisiones insuficientes, sin comprobación o con archivo ausente del commit', 'trabajo producido', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id, { mut: (r) => { r.output = { ...r.input }; r.decisions = ['corta']; r.implemented.files = ['app/no-existe.tsx']; r.verification.note = 'x'; } });
+  const e = s.run().F.errors; for (const c of ['SKILL_OUTPUT_EQUALS_INPUT', 'SKILL_DECISIONS_INSUFFICIENT', 'SKILL_IMPLEMENTED_FILE_NOT_IN_COMMIT', 'SKILL_VERIFICATION_MISSING']) has(e, c); return e.length;
+});
+await t('T51', 'skills', 'Skill OBLIGATORIA declarada no disponible: SKILL_REQUIRED_UNAVAILABLE (no se simula); la opcional con rutas comprobadas se admite', 'no se simula', () => {
+  const f = mk(); const id = f.newRun(); f.write(id, 'skills/critique.impeccable.json', JSON.stringify({ schema: 'lss-web-v10/skill-run/1', status: 'UNAVAILABLE', skill: 'impeccable', gate: 'critique', recordedAt: '2026-11-10T11:00:00.000Z', unavailable: { checkedPaths: ['x'], reason: 'no está instalada en este equipo de prueba, motivo suficiente' } }));
+  const F = new Findings(); validateSkillRuns([{ skill: 'impeccable', required: true }], { root: f.dir, runDir: f.runDir(id), gateId: 'critique', commit: f.g('rev-parse', 'HEAD') }, F); has(F.errors, 'SKILL_REQUIRED_UNAVAILABLE');
+  const F2 = new Findings(); validateSkillRuns([{ skill: 'impeccable', required: false }], { root: f.dir, runDir: f.runDir(id), gateId: 'critique', commit: f.g('rev-parse', 'HEAD') }, F2); eq(F2.errors.length, 0); return 'ok';
+});
+await t('T52', 'skills', 'El contrato exige skillRuns en copy, cro, concepts, critique y seo', 'contrato', () => {
+  const c = readJson(join(REAL, 'v10', 'contract.json')); const need = { copy: 'copywriting', cro: 'cro', concepts: 'ui-ux-pro-max', critique: 'impeccable' };
+  for (const [g, s] of Object.entries(need)) if (!c.gates[g].skillRuns?.some((x) => x.skill === s && x.required)) throw new Error(`gate ${g} no exige ${s}`);
+  const seo = c.gates.seo.skillRuns.map((x) => x.skill).sort().join(','); eq(seo, 'ai-seo,schema,seo-audit'); return need;
+});
+await t('T53', 'rechazo', 'Un rechazo registrado por el titular bloquea la publicación y marca la capa artística REJECTED aunque existan firmas válidas; sin él, el control sigue AUTHORIZED', 'rechazo del titular', () => {
+  const f = mk(); const id = legitHotfix(f); eq(f.derive(id).release.publication, 'AUTHORIZED', 'control');
+  f.write(id, 'approvals/rejection.1.json', JSON.stringify({ schema: 'lss-web-v10/rejection/1', runId: id, scope: 'artistic-direction', source: 'conversation', quote: 'El titular ha rechazado expresamente esta dirección.', recordedAt: '2026-11-10T12:00:00.000Z' }));
+  const r = f.derive(id); notAuthorized(r); eq(r.release.artisticReview, 'REJECTED'); has(gate(r, 'owner-acceptance').reasons, 'OWNER_REJECTED_DESIGN'); if (!/^NOT_ELITE/.test(r.release.elite)) throw new Error('elite debe ser NOT_ELITE'); return r.release.elite;
+});
+await t('T54', 'rubrica', 'La rúbrica 1.1.0 incluye criterios subjetivos de sector, credibilidad, coherencia entre dispositivos y acabado frente a referencias, y el protocolo prohíbe puntuarlos con pruebas automáticas', 'control visual separado', () => {
+  const r = readJson(join(REAL, 'v10', 'rubric', 'rubric.json')); for (const id of ['sector-fit', 'professional-credibility', 'cross-device-coherence', 'reference-finish']) if (!r.criteria.some((c) => c.id === id)) throw new Error('falta ' + id);
+  if (!r.protocol.some((p) => /ninguna prueba autom/.test(p))) throw new Error('el protocolo no separa lo subjetivo'); eq(r.version, '1.1.0'); return r.criteria.length;
+});
+
+// ───────────────────────── Aplicación real de skills (10.4.2) ────────────────────────
+// Defectos reproducidos en la auditoría del 2026-12-16 (transcripción real de CASANDRA_PEREZ): la skill se invocaba DESPUÉS de escribir el documento,
+// las decisiones no citaban ningún archivo, el «archivo implementado» bastaba con existir y la salida no seguía el formato de la skill.
+const trLine = (at, b) => JSON.stringify({ timestamp: at, sessionId: 's1', message: { content: [b] } }) + '\n';
+await t('T63', 'skills', 'Documento escrito ANTES de invocar la skill y no rehecho después: SKILL_INVOKED_AFTER_OUTPUT; si se reescribe tras invocarla, pasa', 'skill antes de escribir', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id); const out = join(f.runDir(id), 'out.md');
+  const w = (at) => trLine(at, { type: 'tool_use', id: 'toolu_W' + at.slice(11, 13), name: 'Write', input: { file_path: out, content: 'x' } });
+  const sk = trLine('2026-11-10T10:00:00.000Z', { type: 'tool_use', id: s.toolId, name: 'Skill', input: { skill: s.skill } });
+  writeFileSync(s.tr, w('2026-11-10T09:30:00.000Z') + sk); has(s.run().F.errors, 'SKILL_INVOKED_AFTER_OUTPUT');
+  writeFileSync(s.tr, w('2026-11-10T09:30:00.000Z') + sk + w('2026-11-10T10:30:00.000Z')); const e = s.run().F.errors; if (e.some((x) => x.includes('SKILL_INVOKED_AFTER_OUTPUT'))) throw new Error('falso positivo: ' + e); return 'ok';
+});
+await t('T64', 'skills', 'Decisiones sin archivo ni «rechazada»: SKILL_DECISIONS_UNTRACED (mencionar la skill no es aplicarla)', 'decisiones con rastro', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id, { mut: (r) => { r.decisions = ['Se aplicó la jerarquía visual recomendada por la skill', 'Se mejoró el contraste general de la página principal', 'Se ajustó el ritmo vertical de todas las secciones']; } });
+  has(s.run().F.errors, 'SKILL_DECISIONS_UNTRACED'); return 'ok';
+});
+await t('T65', 'skills', 'Archivo «implementado» que no cambia desde antes de invocar la skill: SKILL_IMPLEMENTED_FILE_UNCHANGED', 'cambio real', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id, { mut: (r) => { r.recordedAt = '2099-01-01T11:00:00.000Z'; } });
+  writeFileSync(s.tr, trLine('2099-01-01T10:00:00.000Z', { type: 'tool_use', id: s.toolId, name: 'Skill', input: { skill: s.skill } }));
+  has(s.run().F.errors, 'SKILL_IMPLEMENTED_FILE_UNCHANGED'); return 'ok';
+});
+await t('T66', 'skills', 'Salida sin las secciones del formato de la skill: SKILL_OUTPUT_FORMAT_MISSING; con ellas, pasa', 'formato de salida', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id);
+  has(s.run({ extra: { outputMarkers: [{ label: 'JSON-LD', re: 'json-ld' }] } }).F.errors, 'SKILL_OUTPUT_FORMAT_MISSING');
+  eq(s.run({ extra: { outputMarkers: [{ label: 'cualquier texto', re: '\\w' }] } }).F.errors.length, 0, 'control'); return 'ok';
+});
+await t('T67', 'skills', 'En un gate de construcción, el «archivo implementado» dentro del expediente v10/ no cuenta: SKILL_IMPLEMENTED_OUTSIDE_SITE', 'cambio en el sitio', () => {
+  const f = mk(); const id = f.newRun(); const s = skillFx(f, id, { mut: (r) => { r.implemented.files = ['v10/runs/' + id + '/out.md']; } });
+  has(s.run({ stage: 'build' }).F.errors, 'SKILL_IMPLEMENTED_OUTSIDE_SITE');
+  if (s.run({ stage: 'explore' }).F.errors.some((x) => x.includes('OUTSIDE_SITE'))) throw new Error('exploración no debe exigirlo'); return 'ok';
+});
+await t('T68', 'skills', 'El contrato real declara outputMarkers válidos en todas las skillRuns', 'contrato', () => {
+  const c = readJson(join(REAL, 'v10', 'contract.json')); let n = 0;
+  for (const g of Object.values(c.gates)) for (const s of g.skillRuns || []) { if (!s.outputMarkers?.length) throw new Error('sin outputMarkers: ' + s.skill); for (const m of s.outputMarkers) new RegExp(m.re, 'im'); n++; }
+  eq(n, 10, 'skills con formato'); return n;
+});
+
+
+// ───────────────────────── qa-linux.mjs: propagación del resultado del runner (10.4.1) ────────────────────────
+// Defecto real observado en casandra-direcciones: el runner produjo fallas (lint y e2e) y qa-linux.mjs terminó con código 0 porque el runner iba
+// en `node run-qa.mjs | grep … || true`. Se prueba el fragmento bash REAL (qa-linux-runner.mjs) con un runner simulado, en un directorio temporal.
+const { RUNNER_SH } = await import('../lib/qa-linux-runner.mjs');
+function runQaLinuxFragment({ runnerExit, writeRecord = true }) {
+  const base = mkdtempSync(join(tmpdir(), 'v10qalinux-')); const posix = (p) => p.replace(/\\/g, '/');
+  const work = join(base, 'work'); const src = join(base, 'src'); const RUN = 'run-test-qalinux';
+  mkdirSync(join(work, 'v10', 'scripts'), { recursive: true }); mkdirSync(join(src, 'v10', 'runs', RUN), { recursive: true });
+  writeFileSync(join(work, 'v10', 'scripts', 'run-qa.mjs'), `import { mkdirSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';
+console.log('[lint#0] exit=${runnerExit}'); console.log('LINEA_RUIDO_COMPLETA que un grep descartaría'); console.error('stderr del runner');
+${writeRecord ? `mkdirSync(join('v10','runs','${RUN}','qa'),{recursive:true}); writeFileSync(join('v10','runs','${RUN}','qa','lint.0.log'),'log de lint'); writeFileSync(join('v10','runs','${RUN}','run-record.json'),'{"checks":[]}');` : ''}
+process.exit(${runnerExit});\n`);
+  const sh = `export TMPDIR=/tmp; RUN=${RUN}; MODE=new-build; SRC='${posix(src)}'; cd '${posix(work)}'; set -e\n${RUNNER_SH}`;
+  const r = _sp('bash', ['-c', sh], { encoding: 'utf8' });
+  const out = { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '', log: null, record: false };
+  try { out.log = readFileSync(join(src, 'v10', 'runs', RUN, 'qa-linux-runner.log'), 'utf8'); } catch { /* sin log */ }
+  try { readFileSync(join(src, 'v10', 'runs', RUN, 'run-record.json'), 'utf8'); out.record = true; } catch { /* sin registro */ }
+  rmSync(base, { recursive: true, force: true }); return out;
+}
+await t('T55', 'qa-linux', 'Si el runner de QA produce fallas (exit 1), el fragmento termina con ese código (no 0), copia el registro y conserva la salida ÍNTEGRA', 'propagación del resultado', () => {
+  const r = runQaLinuxFragment({ runnerExit: 1 });
+  if (r.status === null) throw new Error('bash no está disponible para la prueba: ' + r.stderr);
+  eq(r.status, 1, 'código de salida del fragmento'); has([r.stdout], 'RUNNER_EXIT=1'); has([r.stdout], 'REGISTRO LINUX COPIADO'); has([r.stdout], 'REPORTÓ FALLAS');
+  eq(r.record, true, 'el registro de un QA fallido se conserva como evidencia'); has([r.log || ''], 'LINEA_RUIDO_COMPLETA', 'log íntegro (el filtro de pantalla la descartaría)'); has([r.log || ''], 'stderr del runner'); return r.status;
+});
+await t('T56', 'qa-linux', 'Control positivo: con el runner en exit 0 el fragmento termina en 0 y también conserva registro y log', 'positivo', () => {
+  const r = runQaLinuxFragment({ runnerExit: 0 }); eq(r.status, 0); has([r.stdout], 'RUNNER_EXIT=0'); eq(r.record, true); has([r.log || ''], 'LINEA_RUIDO_COMPLETA'); return r.status;
+});
+await t('T57', 'qa-linux', 'Si el runner falla sin escribir registro, el fragmento termina en 4 (SIN REGISTRO) y conserva el log', 'sin registro', () => {
+  const r = runQaLinuxFragment({ runnerExit: 3, writeRecord: false }); eq(r.status, 4); has([r.stdout], 'SIN REGISTRO'); eq(r.record, false); has([r.log || ''], 'LINEA_RUIDO_COMPLETA'); return r.status;
+});
+await t('T58', 'qa-linux', 'qa-linux.mjs usa el fragmento verificado y ya no contiene la tubería «run-qa | grep … || true»', 'no regresión', () => {
+  const src = readFileSync(join(REAL, 'v10', 'scripts', 'qa-linux.mjs'), 'utf8');
+  if (!src.includes('${RUNNER_SH}')) throw new Error('qa-linux.mjs no usa RUNNER_SH');
+  if (/run-qa\.mjs[^\n]*\|\s*grep[^\n]*\|\|\s*true/.test(src)) throw new Error('regresó la tubería que descarta el código del runner'); return 'ok';
+});
+
+// ── Control de exploración creativa (mandato correctivo de dirección artística) ──
+const { validateCreativeExploration } = await import('../lib/validate.mjs');
+function fakePng(width, kb = 9) { const b = Buffer.alloc(kb * 1024); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0); b.writeUInt32BE(13, 8); b.write('IHDR', 12, 'latin1'); b.writeUInt32BE(width, 16); b.writeUInt32BE(900, 20); Buffer.from([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]).copy(b, b.length - 12); return b; }
+const EXPL = { referencesFile: 'referencias.md', minReferences: 5, keyframesDir: 'exploration/keyframes', scenes: ['hero', 'demo', 'conversion'], widths: [1440, 390], minTerritories: 2, storyboardDir: 'exploration', minStoryboards: 2 };
+function explorationRun({ refs = 5, keyframes = 'all', storyboards = 2, date = true } = {}) {
+  const d = mkdtempSync(join(tmpdir(), 'v10-expl-')); mkdirSync(join(d, 'exploration', 'keyframes'), { recursive: true });
+  writeFileSync(join(d, 'referencias.md'), Array.from({ length: refs }, (_, i) => `https://ejemplo${i}.com/ ${date ? '2026-11-15' : ''}`).join('\n'));
+  const names = [];
+  for (const terr of ['a', 'b']) for (const sc of ['hero', 'demo', 'conversion']) for (const w of [1440, 390]) {
+    if (keyframes === 'half' && terr === 'b') continue; names.push(`kf-${terr}-${sc}-${w}.png`); writeFileSync(join(d, 'exploration', 'keyframes', `kf-${terr}-${sc}-${w}.png`), fakePng(w));
+  }
+  for (let i = 0; i < storyboards; i++) writeFileSync(join(d, 'exploration', `storyboard-${i}.png`), fakePng(1000));
+  return { d, text: names.join(' ') };
+}
+await t('T59', 'exploracion', 'Exploración completa (5 referencias con fecha, 12 keyframes citados, 2 storyboards) pasa el control de presencia', 'presencia', () => {
+  const { d, text } = explorationRun(); const F = new Findings(); validateCreativeExploration(d, text, EXPL, F); rmSync(d, { recursive: true, force: true }); if (!F.ok) throw new Error(F.errors.join(';')); return 'ok';
+});
+await t('T60', 'exploracion', 'Con un solo territorio completo (6 de 12 keyframes) el control bloquea con EXPLORATION_KEYFRAMES_INCOMPLETE', 'bloqueo', () => {
+  const { d, text } = explorationRun({ keyframes: 'half' }); const F = new Findings(); validateCreativeExploration(d, text, EXPL, F); rmSync(d, { recursive: true, force: true }); if (!F.has('EXPLORATION_KEYFRAMES_INCOMPLETE')) throw new Error(`no bloqueó: ${F.errors}`); return 'bloqueado';
+});
+await t('T61', 'exploracion', 'Con menos de 5 referencias o sin fecha o sin storyboards el control bloquea', 'bloqueo', () => {
+  for (const [opts, code] of [[{ refs: 2 }, 'EXPLORATION_REFERENCES_TOO_FEW'], [{ date: false }, 'EXPLORATION_REFERENCES_NO_DATE'], [{ storyboards: 0 }, 'EXPLORATION_STORYBOARDS_MISSING']]) {
+    const { d, text } = explorationRun(opts); const F = new Findings(); validateCreativeExploration(d, text, EXPL, F); rmSync(d, { recursive: true, force: true }); if (!F.has(code)) throw new Error(`no bloqueó ${code}: ${F.errors}`);
+  } return 'bloqueado';
+});
+await t('T62', 'exploracion', 'Keyframes no citados en concepts.md o PNG falso/diminuto se rechazan', 'bloqueo', () => {
+  const { d } = explorationRun(); const F = new Findings(); validateCreativeExploration(d, 'sin citas', EXPL, F);
+  writeFileSync(join(d, 'exploration', 'keyframes', 'kf-a-hero-1440.png'), Buffer.from('no soy png')); const F2 = new Findings(); validateCreativeExploration(d, 'sin citas', EXPL, F2); rmSync(d, { recursive: true, force: true });
+  if (!F.has('EXPLORATION_KEYFRAME_NOT_CITED')) throw new Error('no exigió cita'); if (!F2.has('EXPLORATION_KEYFRAME_NOT_VALID_PNG')) throw new Error('aceptó PNG falso'); return 'bloqueado';
 });
 
 for (const f of fixtures) f.cleanup();

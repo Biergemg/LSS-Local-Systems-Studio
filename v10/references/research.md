@@ -24,6 +24,9 @@
 6. **Sesgos a nombrar y neutralizar:** selección (solo se ven sitios visibles), supervivencia (solo se estudian los premiados), confirmación (buscar lo que ya creo), novedad, anclaje (primera referencia), autoridad (confiar en el estudio famoso), correlación/causalidad (premio ≠ conversión).
 7. **Traducir a decisiones originales.** Prohibido clonar marca, copy, layout distintivo o activos ajenos. Una referencia se cita para extraer un *principio* (p. ej. "jerarquía por escala tipográfica"), no un resultado visual.
 
+## Qué debe incluir la investigación de un negocio de clientes (además de lo anterior)
+Canales del cliente leídos directamente (con fecha y limitación si hay bloqueo) · qué dice la competencia local y cómo se presenta (3 casos) · cómo busca y qué pregunta el cliente final (voz del cliente, con fuente) · normativa del sector que limita el copy · activos reales existentes y su estado de autorización. Lo que se extrae de aquí alimenta `copy`, que es el siguiente gate.
+
 ## Qué verifica la máquina y qué no
 | La máquina verifica | Un humano debe juzgar |
 |---|---|

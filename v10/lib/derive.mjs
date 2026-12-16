@@ -5,12 +5,13 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { sha256, canonicalHash, isoOk, safeJoin, Findings, readJson } from './util.mjs';
 import { head, resolveCommit, isAncestor, mergeBase, materialDigest, changedFiles, blobText, blobDigest, commitTimeMs } from './git.mjs';
-import { checkDoc, validateSources, validateAssets, validateStyleframes, declaredRisk, classifyChange, riskIndex } from './validate.mjs';
+import { checkDoc, validateSources, validateAssets, validateStyleframes, validateCreativeExploration, validateCaptures, declaredRisk, classifyChange, riskIndex } from './validate.mjs';
 import { verifySigned, trustStatus } from './trust.mjs';
 import { pinsStatus } from './pins.mjs';
 import { verifyQa } from './qa-verify.mjs';
-import { classifyReason } from './qa-eval.mjs';
+import { classifyReason, isPublicationOnly } from './qa-eval.mjs';
 import { evaluateReviews } from './review.mjs';
+import { validateSkillRuns } from './skills.mjs';
 
 const MANIFEST_SCHEMA = 'lss-web-v10/run/2';
 const rank = (c, s) => c.stateOrder.indexOf(s);
@@ -71,6 +72,9 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
   const risk = riskIndex(declared) > riskIndex(floors.riskFloor) ? declared : floors.riskFloor;
   out.risk = { floor: floors.riskFloor, declared, effective: risk };
   const eff = effectiveGateList(contract, m, risk); out.effective = eff;
+  // Rechazo del titular: bloquear nunca exige firma (aprobar sí). Un diseño rechazado no pasa a publicación ni cuenta como éxito artístico.
+  const rejections = []; { const dir = join(runDir, 'approvals'); if (existsSync(dir)) for (const f of readdirSync(dir)) if (/^rejection..+.json$/.test(f)) { try { const r = readJson(join(dir, f)); if (r?.schema === 'lss-web-v10/rejection/1' && r.runId === m.runId && String(r.quote || '').length >= 10) rejections.push({ file: f, scope: r.scope, recordedAt: r.recordedAt }); } catch { G.err('REJECTION_UNREADABLE', f); } } }
+  out.rejections = rejections;
   const digestOf = {}; const seenArtifact = new Map();
   const upstream = (id, deps) => canonicalHash(Object.fromEntries(deps.map((d) => [d, digestOf[d] || null])));
 
@@ -78,7 +82,9 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
     const def = contract.gates[id]; const reasons = []; let state = 'NOT_STARTED'; let digest = null; let detail = {};
     let deps = (def.requires || []).filter((d) => eff.includes(d));
     if (def.kind === 'approval') deps = [...new Set([...deps, ...eff.filter((g) => contract.gates[g].kind !== 'approval' && g !== id), ...(id === 'publication-authorization' ? ['owner-acceptance'] : [])])];
-    const unmet = deps.filter((d) => !satisfied(contract, gates[d].state, contract.gates[d].satisfiedAt));
+    // Explorar y construir avanzan con la evidencia de un gate creativo (proceedAt); su aprobación firmada solo condiciona la publicación (kind approval).
+    const needAt = (d) => (def.kind === 'approval' ? contract.gates[d].satisfiedAt : (contract.gates[d].proceedAt || contract.gates[d].satisfiedAt));
+    const unmet = deps.filter((d) => !satisfied(contract, gates[d].state, needAt(d)));
     const up = upstream(id, deps);
     const art = safeJoin(runDir, def.artifact);
     const exists = art && existsSync(art);
@@ -91,7 +97,11 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
       for (const [k, v] of Object.entries(q.perCheck)) for (const e of v) (classifyReason(e) === 'infrastructure' ? infra : site).push(`${k}: ${e}`);
       detail = { provenance: q.provenance, metrics: q.metrics, perCheck: Object.fromEntries(Object.entries(q.perCheck).map(([k, v]) => [k, v.length ? (v.every((e) => classifyReason(e) === 'infrastructure') ? 'BLOCKED_INFRASTRUCTURE' : 'FAIL') : 'OK'])),
         infrastructure: infra.length, siteFindings: site.length, manualPending: q.manualPending || [] };
-      if (!q.record) state = 'NOT_STARTED'; else { state = q.F.ok ? 'VERIFIED' : 'BLOCKED'; reasons.push(...q.F.errors); digest = canonicalHash({ final: q.record.finalDigest, md: q.record.materialDigest?.digest }); }
+      if (!q.record) state = 'NOT_STARTED'; else {
+        state = q.F.ok ? 'VERIFIED' : 'BLOCKED'; reasons.push(...q.F.errors); digest = canonicalHash({ final: q.record.finalDigest, md: q.record.materialDigest?.digest });
+        // Solo infraestructura (navegador que no arranca) y/o presupuesto de rendimiento excedido: el prototipo avanza, pero NO se declara VERIFIED y la publicación sigue bloqueada.
+        if (state === 'BLOCKED' && isPublicationOnly(q.perCheck, q.F.errors)) { state = 'EVIDENCE_READY'; reasons.push(`PUBLICATION_PENDING: ${infra.length} verificaciones sin ejecutar por infraestructura y/o presupuesto de rendimiento excedido; no bloquea el prototipo, SÍ bloquea publicar`); }
+      }
     } else if (def.kind === 'review') {
       const rubricText = blobText(root, headC, def.rubric);
       if (rubricText === null) { state = 'BLOCKED'; reasons.push('RUBRIC_MISSING'); }
@@ -103,14 +113,16 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
       }
     } else if (def.kind === 'approval') {
       state = exists ? 'IN_PROGRESS' : 'NOT_STARTED';
+      const humanDigest = canonicalHash(Object.fromEntries(eff.filter((g) => ['document', 'creative', 'review'].includes(contract.gates[g].kind)).map((g) => [g, digestOf[g] || null])));
+      // Lo que el titular debe firmar para este gate (lo consume sign.mjs; así nadie reconstruye el JSON a mano).
+      detail = { bind: { scope: def.approval.scope, ...Object.fromEntries(def.approval.bindsTo.map((k) => [k, { materialDigest: mdHead, humanEvidenceDigest: humanDigest }[k]])) } };
       if (exists) {
         const doc = readJson(art); const st = doc.statement || {};
-        const humanDigest = canonicalHash(Object.fromEntries(eff.filter((g) => ['document', 'creative', 'review'].includes(contract.gates[g].kind)).map((g) => [g, digestOf[g] || null])));
         checkStatement(st, { runId: m.runId, mode: m.mode, profile: m.profile, scope: def.approval.scope, ...Object.fromEntries(def.approval.bindsTo.map((k) => [k, { materialDigest: mdHead, humanEvidenceDigest: humanDigest }[k]])) }, F, id);
         const sv = verifySigned({ root, contract, trustRef, statement: st, signature: doc.signature, expectedRole: def.approval.role, builderIds: [m.builderId] });
         if (!sv.ok) F.err('APPROVAL_SIGNATURE_REJECTED', sv.reason);
         if (F.ok) {
-          state = st.decision === 'approve' ? 'APPROVED' : 'REJECTED'; detail = { principal: sv.principal, hardwareKey: sv.hardwareKey };
+          state = st.decision === 'approve' ? 'APPROVED' : 'REJECTED'; detail = { ...detail, principal: sv.principal, hardwareKey: sv.hardwareKey };
           if (id === 'publication-authorization' && state === 'APPROVED') {
             const prov = gates['technical-qa']?.detail?.provenance;
             const exc = join(runDir, 'approvals', 'exception-local-provenance.json');
@@ -129,8 +141,11 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
         const bytes = readFileSync(art); const text = bytes.toString('utf8'); digest = sha256(bytes);
         if (seenArtifact.has(digest)) F.err('DOC_DUPLICATE_ACROSS_GATES', `${id}=${seenArtifact.get(digest)}`); else seenArtifact.set(digest, id);
         if (def.doc) checkDoc(text, def.doc, F, id);
+        if (def.skillRuns && m.mode !== 'research') detail = { ...detail, skills: validateSkillRuns(def.skillRuns, { root, runDir, gateId: id, commit: m.commit, now, stage: def.stage }, F) };
         if (def.sourceRequired) { const sp = safeJoin(runDir, def.sourceRequired.file); if (!sp || !existsSync(sp)) F.err('SOURCES_FILE_MISSING'); else { validateSources(readFileSync(sp), def.sourceRequired, F, now); digest = sha256(Buffer.concat([bytes, readFileSync(sp)])); } }
         if (def.requiredImages) validateStyleframes(runDir, text, def.requiredImages, F);
+        if (def.explorationRequired) validateCreativeExploration(runDir, text, def.explorationRequired, F);
+        if (def.capturesRequired) validateCaptures(runDir, text, def.capturesRequired, F, { runId: m.runId, mdHead });
         if (def.licenseRequired) validateAssets(root, m.commit, bytes, def.licenseRequired, F);
         if (def.riskBased) { const d = declaredRisk(text); if (!d) F.err('IMPACT_RISK_UNDECLARED'); else if (riskIndex(d) < riskIndex(floors.riskFloor)) F.err('RISK_UNDERSTATED', `declarado=${d} mínimo=${floors.riskFloor}`); }
         if (def.commitRequired) {
@@ -141,9 +156,10 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
           if (m.commit !== headC && !isAncestor(root, m.commit, headC)) F.err('IMPLEMENTATION_NOT_ANCESTOR_OF_HEAD');
           if (materialDigest(root, m.commit).digest !== mdHead) F.err('IMPLEMENTATION_CODE_CHANGED_AFTER');
         }
-        digest = canonicalHash({ self: digest, up });
+        digest = canonicalHash({ self: digest, up, skills: detail.skills || null });
         state = F.ok ? (def.kind === 'creative' ? 'EVIDENCE_READY' : 'VERIFIED') : 'IN_PROGRESS'; reasons.push(...F.errors);
         if (def.kind === 'creative' && F.ok) {
+          detail = { ...detail, bind: { scope: def.humanDecision.scope, artifactSha256: sha256(bytes), upstreamDigest: up } };
           const dir = join(runDir, 'approvals'); const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.startsWith(id + '.') && f.endsWith('.json')) : [];
           const ok = new Set(); let rejected = false;
           for (const f of files) {
@@ -159,6 +175,7 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
     }
     if (unmet.length && state !== 'NOT_STARTED') { reasons.push(...unmet.map((d) => `DEP_INCOMPLETE:${d}:${gates[d].state}`)); state = 'BLOCKED'; }
     if (!contract.states.includes(state)) G.err('STATE_UNKNOWN', `${id}:${state}`);
+    if (rejections.length && def.kind === 'approval') { state = 'BLOCKED'; reasons.push('OWNER_REJECTED_DESIGN'); }
     digestOf[id] = digest; gates[id] = { state, kind: def.kind, satisfiedAt: def.satisfiedAt, reasons: [...new Set(reasons)], detail };
   }
   out.digests = digestOf; out.materialDigest = mdHead;
@@ -167,9 +184,18 @@ export function deriveRun({ root, runDir, contract, now = Date.now(), allowDirty
   const st = (id) => gates[id]?.state || 'N/A';
   const tq = gates['technical-qa'];
   const art = ['independent-review', 'device-qa', 'concepts', 'styleframes', 'motion'].filter((g) => gates[g]).map(st);
+  // Capa PROTOTIPO (explorar + construir): no exige firmas ni anclas de confianza. Nunca equivale a publicación.
+  const protoStages = contract.layers.prototype;
+  const protoGates = eff.filter((g) => protoStages.includes(contract.gates[g].stage));
+  const protoPending = protoGates.filter((g) => !satisfied(contract, gates[g].state, contract.gates[g].proceedAt || contract.gates[g].satisfiedAt));
+  const protoBlocked = protoGates.some((g) => ['BLOCKED', 'REJECTED'].includes(gates[g].state));
   out.release = {
+    prototype: protoGates.length && !protoPending.length ? 'READY' : protoBlocked ? 'BLOCKED' : 'IN_PROGRESS',
+    prototypePending: protoPending, prototypeGates: protoGates,
     technical: !tq ? 'N/A' : tq.state === 'VERIFIED' ? `VERIFIED (${tq.detail.provenance})` : tq.state,
-    artisticReview: !art.length ? 'N/A' : art.every((s) => s === 'APPROVED') ? 'APPROVED' : art.some((s) => ['BLOCKED', 'REJECTED'].includes(s)) ? 'BLOCKED' : 'PENDING',
+    artisticReview: rejections.length ? 'REJECTED' : !art.length ? 'N/A' : art.every((s) => s === 'APPROVED') ? 'APPROVED' : art.some((s) => ['BLOCKED', 'REJECTED'].includes(s)) ? 'BLOCKED' : 'PENDING',
+    // «ELITE» solo se admite con revisión independiente humana APROBADA, sin rechazo del titular y con perfil de estudio; las pruebas automáticas nunca lo otorgan.
+    elite: rejections.length ? 'NOT_ELITE (rechazado por el titular)' : gates['independent-review']?.state === 'APPROVED' && ['signature-studio', 'cinematic-flagship'].includes(m.profile) ? 'ELIGIBLE_BY_INDEPENDENT_REVIEW' : 'NOT_CERTIFIED',
     ownerAcceptance: st('owner-acceptance'), publication: st('publication-authorization') === 'APPROVED' ? 'AUTHORIZED' : 'NOT_AUTHORIZED',
     authenticity: ts.configured ? 'ANCHORS_CONFIGURED' : 'NOT_CERTIFIED', trustIssues: ts.issues, verifierPins: pins.state,
     manualPending: (tq?.detail?.manualPending || []).length, // revisión humana que la automatización no puede cerrar (axe «incomplete», lector de pantalla, dispositivos)

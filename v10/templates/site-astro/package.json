@@ -1,0 +1,31 @@
+{
+  "name": "{{slug}}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "lint": "eslint .",
+    "preview": "node v10/scripts/preview.mjs",
+    "v10:check": "node v10/scripts/check-contract.mjs",
+    "v10:init": "node v10/scripts/init-run.mjs",
+    "v10:capture": "node v10/scripts/capture.mjs",
+    "v10:run-qa": "node v10/scripts/run-qa.mjs",
+    "v10:verify": "node v10/scripts/verify-run.mjs",
+    "v10:status": "node v10/scripts/status.mjs",
+    "v10:trust-init": "node v10/scripts/trust-init.mjs",
+    "v10:sign": "node v10/scripts/sign.mjs"
+  },
+  "dependencies": {
+    "astro": "7.4.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "node": "22.23.4",
+    "eslint": "9.39.5",
+    "eslint-plugin-astro": "1.7.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1"
+  }
+}

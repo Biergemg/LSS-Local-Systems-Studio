@@ -1,6 +1,19 @@
-# LSS WEB V10 — núcleo de producción (10.1.0)
+# LSS WEB V10 — núcleo de producción (10.4.2, multicliente)
 
 **Estado: `V10 ENGINEERING VERIFIED` solo en el alcance de las pruebas listadas en `v10/evidence/`.** No equivale a `PREMIUM VERIFIED` ni a `TOP 1 % VERIFIED`: no hay revisión estética independiente ni benchmark ejecutados. Detalle y límites: `docs/TRUST-MODEL.md`, `docs/RISKS.md`.
+
+## Cliente nuevo en tres pasos (sin tocar el núcleo)
+```
+node <núcleo>/v10/scripts/new-client.mjs --dir <carpeta> --name "<negocio>"   # núcleo + sitio base + git + QA + expediente
+# 1) brief → research → copy → cro → concepts → construir → commit del código   (copy y CRO ANTES del diseño)
+# 2) init-run --from <id> si el código cambió; capture.mjs --styleframes; run-qa.mjs --run <id> --mode new-build   (sin confirmar v10/runs/<id>/ entre medias)
+# 3) verify-run.mjs <id> --require prototype   y   npm run preview -- --build   (Android por Wi-Fi)
+node <núcleo>/v10/scripts/update-core.mjs --client <carpeta>   # propaga una corrección del núcleo; luego: git rebase main
+```
+Explorar y construir **no** piden firmas. Publicar sí: el titular registra su clave una vez (`trust-init`) y firma cada decisión (`sign`). El agente no firma.
+
+## Política única: Agent Skills y herramientas creativas
+El único sistema comercial es **LSS WEB V10**. La única Agent Skill orquestadora es `lss-web-v10`, con especialistas reales trazados; la versión semántica del contrato sirve solo para compatibilidad interna. Higgsfield es **opcional y OFF** hasta elección por tarea, presupuesto informado y consentimiento separado para suscripción. Si el titular lo descarta o no responde, usar el stack gold standard y continuar. Ver `references/higgsfield-opt-in.md`; comprobar el default-deny con `node v10/tests/higgsfield-gate.mjs`.
 
 ## Qué es
 Un único sistema: una skill (`v10/skill/SKILL.md`, sincronizada a Claude Code y Codex), un contrato **sin claves decorativas** (`contract.json`), un runner de QA que **registra hechos** (`scripts/run-qa.mjs`), un verificador que **deriva estados desde la evidencia** (`scripts/verify-run.mjs`), firmas humanas SSH como prueba de autenticidad, módulos de conocimiento cargables bajo demanda y pruebas adversariales reales.

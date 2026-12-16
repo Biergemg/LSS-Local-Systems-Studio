@@ -71,7 +71,7 @@ const header = {
   schema: 'lss-web-v10/run-record/1', runId, startedAt, endedAt: new Date().toISOString(), mode,
   executor: { class: gh ? 'ci-github' : 'local-unattested', hostSha256: sha256(os.hostname()), node: process.version, platform: process.platform, arch: process.arch, osRelease: os.release(),
     ci: gh ? { repository: process.env.GITHUB_REPOSITORY, runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT, sha: process.env.GITHUB_SHA, workflow: process.env.GITHUB_WORKFLOW_REF, eventHeadSha: (() => { try { return JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request?.head?.sha || null; } catch { return null; } })() } : null },
-  commit, materialDigest: materialDigest(root, commit), configDigest: blobDigest(root, commit, 'v10/qa.config.json'),
+  commit, materialDigest: materialDigest(root, commit), configDigest: blobDigest(root, commit, 'v10/qa.config.json'), projectDigest: blobDigest(root, commit, 'v10/project.json'),
   // Digest del código que REALMENTE se está ejecutando (archivos en disco junto a este script), no de lo que haya en el commit examinado.
   runnerDigest: canonicalHash(Object.fromEntries(RUNNER_FILES.map((f) => [f, sha256(readFileSync(join(scriptRoot, f), 'utf8').replace(/\r\n/g, '\n'))]))),
   lockDigests: Object.fromEntries(LOCK_FILES.map((f) => [f, blobDigest(root, commit, f)])),

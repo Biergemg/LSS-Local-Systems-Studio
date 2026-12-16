@@ -11,6 +11,9 @@ Los de `new-build` **+ `device-qa`** (pruebas manuales en dispositivos físicos,
 ## Flujo
 Guion → styleframes → storyboard/animatic → plan de activos Blender/GLB/KTX2 → prototipo de la escena crítica → presupuesto GPU/frame/bytes (medido) → integración → degradación WebGL2/estática → QA en dispositivo físico (`device-qa.md`).
 
+## Ruta sin Higgsfield (por defecto)
+Higgsfield OFF. Se asciende por la escalera de `cinematic-web §9` (CSS/SVG → plano o vídeo propio → secuencia renderizada propia → glTF/Three medido). La dirección (lista de planos, *color script*, ritmo de montaje, keyframes 1440/390) precede a la producción de medios. Ningún peldaño depende de una suscripción; si el usuario autoriza Higgsfield para una tarea concreta, se sigue `higgsfield-opt-in.md` y el gate de coste, sin heredar autorizaciones.
+
 ## Reglas técnicas
 * DOM mantiene contenido y navegación accesibles; el canvas es presentación.
 * Three.js con renderer compatible (WebGL2 base); WebGPU solo con detección y fallback explícito; GSAP si aporta timeline.
