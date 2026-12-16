@@ -1,0 +1,104 @@
+--- a/index.html
++++ b/index.html
+@@ -6 +6 @@
+-<title>LSS A2 Visor</title>
++<title>LSS A 2.1 Visor</title>
+@@ -16 +16 @@
+-  --bg:#120d0a; --cream:#f7efe1; --cream2:#d9ccb6; --ink:#14110d; --sig:#00ff88;
++  --bg:#120d0a; --cream:#f7efe1; --cream2:#ebe1cc; --ink:#14110d; --sig:#00ff88;
+@@ -73,0 +74,4 @@
++/* escrim local tras los subtítulos (contraste medido) */
++.hero,.cap,.end{isolation:isolate}
++.hero::before,.cap::before,.end::before{content:"";position:absolute;inset:-52px -44px -64px -52px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 80% 75% at 32% 58%,rgba(6,4,3,.74),rgba(6,4,3,.55) 55%,rgba(6,4,3,0) 100%)}
++.end::before{background:radial-gradient(ellipse 85% 80% at 32% 58%,rgba(6,4,3,.9),rgba(6,4,3,.7) 60%,rgba(6,4,3,0) 100%)}
+@@ -97,0 +102 @@
++<main>
+@@ -116 +121 @@
+-  <div class="cap" id="cap" aria-live="polite"><div class="t out" id="capt"><p class="k"><i></i><span id="capk"></span></p><h2 id="caph"></h2><p id="capp"></p></div></div>
++  <div class="cap" id="cap" aria-live="polite"><div class="t out" id="capt"><p class="k"><i></i><span id="capk">Escena 1 · 01/04</span></p><h2 id="caph">Te encuentran</h2><p id="capp">¿Tu ficha de Google y tu sitio aparecen con servicios, horarios y contacto claros?</p></div></div>
+@@ -132,0 +138 @@
++</main>
+@@ -152 +158 @@
+-renderer.outputEncoding=T.LinearEncoding;renderer.toneMapping=T.NoToneMapping;
++renderer.info.autoReset=false;renderer.outputEncoding=T.LinearEncoding;renderer.toneMapping=T.NoToneMapping;
+@@ -186,2 +192,2 @@
+-'float s=max(dot(d,normalize(vec3(.0,.03,-1.))),0.);c+=hor*(pow(s,40.)*1.2+pow(s,900.)*14.);'+
+-'c+=hor*exp(-abs(d.y-.03)*38.)*exp(-abs(d.x)*1.6)*.8;'+      /* destello anamórfico horizontal */
++'float s=max(dot(d,normalize(vec3(.0,.03,-1.))),0.);c+=hor*(pow(s,40.)*1.2+pow(s,900.)*14.)*(1.-.9*mixv);'+
++'c+=hor*exp(-abs(d.y-.03)*38.)*exp(-abs(d.x)*1.6)*(.8-.35*mixv);'+      /* destello anamórfico horizontal */
+@@ -192,3 +198,3 @@
+-var matWall=new T.MeshStandardMaterial({color:0x1b130e,roughness:.9,metalness:.05});
+-var matFin=new T.MeshStandardMaterial({color:0x251a12,roughness:.55,metalness:.3});
+-var matFloor=new T.MeshStandardMaterial({color:0x17110c,roughness:.26,metalness:.5});
++var matWall=new T.MeshStandardMaterial({color:0x281c13,roughness:.92,metalness:.02});
++var matFin=new T.MeshStandardMaterial({color:0x4d3726,roughness:.62,metalness:.15});
++var matFloor=new T.MeshStandardMaterial({color:0x2e2217,roughness:.38,metalness:.3});
+@@ -202 +208 @@
+-var spot=new T.SpotLight(0xffb36a,3.1,70,.52,.7,1);spot.castShadow=true;spot.shadow.mapSize.set(P?1024:2048,P?1024:2048);spot.shadow.bias=-.0006;spot.shadow.camera.near=2;spot.shadow.camera.far=60;scene.add(spot);scene.add(spot.target);
++var spot=new T.SpotLight(0xffb36a,3.1,70,.82,.85,1);spot.castShadow=true;spot.shadow.mapSize.set(P?1024:2048,P?1024:2048);spot.shadow.bias=-.0006;spot.shadow.camera.near=2;spot.shadow.camera.far=60;scene.add(spot);scene.add(spot.target);
+@@ -209,2 +215,3 @@
+-var finG=new T.BoxGeometry(P?.8:1.15,WALLH,.15),FINS=[];
+-for(var i=0;i<44;i++){var z=10-i*2.6;[-1,1].forEach(function(sd){var f=new T.Mesh(finG,matFin);f.position.set(sd*(W-(P?.4:.58)),FL+WALLH/2,z);f.castShadow=true;f.receiveShadow=true;scene.add(f);FINS.push(f)})}
++var finG=new T.BoxGeometry(P?.8:1.15,WALLH,.15),finM=new T.InstancedMesh(finG,matFin,88),_m=new T.Matrix4();
++for(var i=0;i<44;i++){var z=10-i*2.6;[-1,1].forEach(function(sd,j){_m.makeTranslation(sd*(W-(P?.4:.58)),FL+WALLH/2,z);finM.setMatrixAt(i*2+j,_m)})}
++finM.castShadow=finM.receiveShadow=true;finM.frustumCulled=false;scene.add(finM);
+@@ -214 +221,8 @@
+-for(var i=0;i<12;i++){var s=new T.Mesh(stripG,matStrip);s.position.set(0,3.32,ZIRIS-4-i*4.4);scene.add(s)}
++var stripM=new T.InstancedMesh(stripG,matStrip,12);for(var i=0;i<12;i++){_m.makeTranslation(0,3.32,ZIRIS-4-i*4.4);stripM.setMatrixAt(i,_m)}stripM.frustumCulled=false;scene.add(stripM);
++/* perforaciones de película: dos rieles de marcas a los lados de la señal (el pasillo es un fotograma) */
++(function(){var pitch=.9,n=Math.floor((9-ZEND)/pitch),g=new T.BoxGeometry(P?.11:.15,.012,.3),m=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:hdr(1,.9,.7,1.05)}),n*2),mx=new T.Matrix4(),xo=W-(P?1.3:1.55);
++ for(var i=0;i<n;i++)[-1,1].forEach(function(sd,j){mx.makeTranslation(sd*xo,FL+.008,9-i*pitch);m.setMatrixAt(i*2+j,mx)});m.frustumCulled=false;scene.add(m)}());
++var poolMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{col:{value:new T.Color(1,.62,.3)},k:{value:.5}},
++vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
++fragmentShader:'uniform vec3 col;uniform float k;varying vec2 vUv;void main(){float x=abs(vUv.x-.5)*2.,z=(vUv.y-.5)*2.;float a=exp(-z*z*9.)*(.15+.85*smoothstep(.45,1.,x))*(1.-smoothstep(.9,1.,x));gl_FragColor=vec4(col*a*k,a);}'});
++var POOLS=[],POOLG=new T.Color(.35,1,.75);
+@@ -217 +231 @@
+-(function(){var arm=.75,th=.07,bw=2*(W-(P?.95:1.35)),bh=P?3.7:3.3,gH=new T.BoxGeometry(arm,th,th),gV=new T.BoxGeometry(th,arm,th);
++(function(){var arm=.75,th=.07,bw=2*(W-(P?.95:1.35)),bh=P?3.7:3.3,gH=new T.BoxGeometry(arm,th,th),gV=new T.BoxGeometry(th,arm,th),hM=new T.InstancedMesh(gH,matBracket,52),vM=new T.InstancedMesh(gV,matBracket,52),nh=0,mm=new T.Matrix4(),gm=new T.Matrix4(),lm=new T.Matrix4();
+@@ -219,2 +233,2 @@
+-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){var x=q[0]*bw/2,y=q[1]*bh/2;var a=new T.Mesh(gH,matBracket),b=new T.Mesh(gV,matBracket);a.position.set(x-q[0]*arm/2+q[0]*th/2,y,0);b.position.set(x,y-q[1]*arm/2+q[1]*th/2,0);g.add(a);g.add(b)});
+-  BR.add(g)}})();
++  g.updateMatrix();gm.copy(g.matrix);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){var x=q[0]*bw/2,y=q[1]*bh/2;lm.makeTranslation(x-q[0]*arm/2+q[0]*th/2,y,0);mm.multiplyMatrices(gm,lm);hM.setMatrixAt(nh,mm);lm.makeTranslation(x,y-q[1]*arm/2+q[1]*th/2,0);mm.multiplyMatrices(gm,lm);vM.setMatrixAt(nh,mm);nh++});
++  var pl=new T.Mesh(new T.PlaneBufferGeometry(2*(W-.4),1.8),poolMat);pl.rotation.x=-Math.PI/2;pl.position.set(0,FL+.01,z);scene.add(pl);POOLS.push(pl)}hM.count=vM.count=nh;hM.frustumCulled=vM.frustumCulled=false;BR.add(hM);BR.add(vM)})();
+@@ -223 +237 @@
+-var apFS='uniform float R,rot,shape,mixv;uniform vec3 edge,fogc;uniform float fogd;uniform vec3 cam;varying vec2 vP;varying vec3 vW;'+
++var apFS='uniform float R,rot,shape,mixv,R0;uniform vec3 edge,fogc;uniform float fogd;uniform vec3 cam;varying vec2 vP;varying vec3 vW;'+
+@@ -228,0 +243,2 @@
++'if(shape<.5){float r=length(p);float rb=r/R0;float band=smoothstep(1.28,1.3,rb)*smoothstep(1.62,1.6,rb);float ta=atan(p.y,p.x)/6.2831853;float tk=smoothstep(.4,.5,abs(fract(ta*96.)-.5)*2.);float lg=step(.5,abs(fract(ta*16.)-.5)*2.-.9);c+=vec3(.5,.42,.32)*band*(.06+.2*tk*(1.-.5*lg))*smoothstep(1.28,1.34,rb);'+
++'c+=vec3(.9,.78,.6)*smoothstep(.012,0.,abs(rb-1.3))*.12+edge*smoothstep(.01,0.,abs(rb-1.64))*.9;c+=vec3(.4,.32,.24)*smoothstep(0.,1.,sec)*smoothstep(.85,1.,rb)*.05*(1.-smoothstep(1.28,1.3,rb));}'+
+@@ -231 +247 @@
+-function apMat(shape,R){return new T.ShaderMaterial({uniforms:{R:{value:R},rot:{value:0},shape:{value:shape},mixv:{value:0},edge:{value:new T.Color()},fogc:{value:new T.Color()},fogd:{value:.022},cam:U.cam},
++function apMat(shape,R){return new T.ShaderMaterial({uniforms:{R:{value:R},R0:{value:R},rot:{value:0},shape:{value:shape},mixv:{value:0},edge:{value:new T.Color()},fogc:{value:new T.Color()},fogd:{value:.022},cam:U.cam},
+@@ -246 +262 @@
+-'float a=band*n*edge*smoothstep(.8,5.,d)*(1.-smoothstep(22.,48.,d))*.2*k;gl_FragColor=vec4(col*a,a);}'});
++'float a=band*n*edge*smoothstep(.8,5.,d)*(1.-smoothstep(22.,48.,d))*.3*k;gl_FragColor=vec4(col*a,a);}'});
+@@ -274,0 +291 @@
++function setDraw(m,v){m.material.uniforms.draw.value=v;m.visible=v>.0005}
+@@ -315 +332 @@
+- var pm=new T.Mesh(new T.PlaneBufferGeometry(bw-.5,bh-.4),new T.MeshBasicMaterial({map:tx,transparent:true,color:hdr(1,.95,.8,1.9),depthWrite:false,fog:false}));pm.position.set(0,y0+bh/2,OZ.chat+.01);scene.add(pm);obj.msgM=pm;var bk=new T.Mesh(new T.PlaneBufferGeometry(bw-.22,bh-.2),new T.MeshBasicMaterial({color:0x050807,transparent:true,opacity:.82,depthWrite:false,fog:false}));bk.position.set(0,y0+bh/2,OZ.chat-.01);scene.add(bk);obj.msgBk=bk;
++ var pm=new T.Mesh(new T.PlaneBufferGeometry(bw-.5,bh-.4),new T.MeshBasicMaterial({map:tx,transparent:true,color:hdr(1,.95,.8,1.9),depthWrite:false,fog:false}));pm.position.set(0,y0+bh/2,OZ.chat+.01);scene.add(pm);obj.msgM=pm;var bk=new T.Mesh(new T.PlaneBufferGeometry(bw-.22,bh-.2),new T.MeshBasicMaterial({color:0x050807,fog:false}));bk.position.set(0,y0+bh/2,OZ.chat-.01);scene.add(bk);obj.msgBk=bk;
+@@ -394 +411 @@
+- M=sm(ZIRIS+.5,ZIRIS-3.5,cz);
++ M=sm(ZIRIS+.5,ZIRIS-3.5,cz);skyMat.uniforms.mixv.value=M;poolMat.uniforms.k.value=lerp(.45,.7,M);poolMat.uniforms.col.value.copy(tmpC2.lerpColors(PAL.key[0],POOLG,M));
+@@ -401 +418 @@
+- spot.intensity=lerp(5.2,0,M);spot.position.set(cx-6.5,8.4,cz+3);spot.target.position.set(cx+.5,FL,cz-10);
++ spot.intensity=lerp(5.6,0,M);spot.position.set(cx-6.5,8.4,cz+3);spot.target.position.set(cx+.5,FL,cz-10);
+@@ -408,6 +425,6 @@
+- var sp=prog(OZ.map,cz,5.8,12.5),pp2=sm(0,1,sp);obj.pin.scale.setScalar(.01+pp2);obj.pinBeam.material.uniforms.draw.value=pp2;obj.pinRing.material.uniforms.draw.value=sm(.3,1,sp);obj.pinRing.material.uniforms.pulse.value=.6*Math.sin(t*3)*pp2;
+- var rs=prog(OZ.ring,cz,5.5,15);obj.ring.material.uniforms.draw.value=rs;obj.ticks.forEach(function(m,i){m.material.uniforms.draw.value=sm(i/60*.8,i/60*.8+.2,rs)});obj.ring.material.uniforms.pulse.value=(rs>.98?.5+.5*Math.sin(t*3):0);
+- var cs=prog(OZ.chat,cz,5.5,13);obj.bubble.material.uniforms.draw.value=cs;obj.tail.material.uniforms.draw.value=sm(.85,1,cs);obj.msgM.visible=obj.msgBk.visible=cs>.55;setMsg(cs>.55?Math.floor(cl((cs-.55)/.4,0,1)*86):0);obj.dots.material.uniforms.on.value=cs>.5&&cs<.995?1:0;
+- var as=prog(OZ.cal,cz,5.5,13);obj.cells.forEach(function(m,i){m.material.uniforms.draw.value=sm(i/15*.7,i/15*.7+.3,as)});
+- var sel=sm(.6,.9,as);obj.fill.material.color.setRGB(0,sel*2.2,sel*1.1);obj.check.material.uniforms.draw.value=sm(.8,1,as);
+- sig.material.uniforms.draw.value=cl((9-(cz-8))/ (9-ZEND+1.5),0,1);
++ var sp=prog(OZ.map,cz,5.8,12.5),pp2=sm(0,1,sp);obj.pin.scale.setScalar(.01+pp2);setDraw(obj.pinBeam,pp2);setDraw(obj.pinRing,sm(.3,1,sp));obj.pinRing.material.uniforms.pulse.value=.6*Math.sin(t*3)*pp2;
++ var rs=prog(OZ.ring,cz,5.5,15);setDraw(obj.ring,rs);obj.ticks.forEach(function(m,i){setDraw(m,sm(i/60*.8,i/60*.8+.2,rs))});obj.ring.material.uniforms.pulse.value=(rs>.98?.5+.5*Math.sin(t*3):0);
++ var cs=prog(OZ.chat,cz,5.5,13);setDraw(obj.bubble,cs);setDraw(obj.tail,sm(.85,1,cs));obj.msgM.visible=obj.msgBk.visible=cs>.55;setMsg(cs>.55?Math.floor(cl((cs-.55)/.4,0,1)*86):0);obj.dots.material.uniforms.on.value=cs>.5&&cs<.995?1:0;
++ var as=prog(OZ.cal,cz,5.5,13);obj.cells.forEach(function(m,i){setDraw(m,sm(i/15*.7,i/15*.7+.3,as))});
++ var sel=sm(.6,.9,as);obj.fill.material.color.setRGB(0,sel*2.2,sel*1.1);setDraw(obj.check,sm(.8,1,as));
++ setDraw(sig,cl((9-(cz-8))/ (9-ZEND+1.5),0,1));
+@@ -421 +438 @@
+- composer.render(dt);needs=false;
++ renderer.info.reset();composer.render(dt);needs=false;
+@@ -429 +446 @@
+-window.__lssA={get p(){return cur},get q(){return {bloom:bloomOn,dpr:dprScale,ema:ema}},setP:function(p){var m=film.offsetHeight-innerHeight;scrollTo(0,p*m)}};
++window.__lssA={get info(){return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures}},get p(){return cur},get q(){return {bloom:bloomOn,dpr:dprScale,ema:ema}},setP:function(p){var m=film.offsetHeight-innerHeight;scrollTo(0,p*m)}};

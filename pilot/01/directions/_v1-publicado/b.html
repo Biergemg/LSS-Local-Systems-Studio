@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LSS · Dirección B · Tres tomas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter+Tight:wght@400;500;700&display=swap">
+<style>
+/* Dirección B — Tres tomas.
+   Concepto: el diagnóstico de LSS ya son tres pruebas desde el celular. Aquí se hacen en la página: cada una es una toma
+   (claqueta, cuenta de 5 segundos, toma buena / a repetir) y el montaje final arma el mensaje de WhatsApp con el resultado.
+   Papel frío, tinta, tipografía condensada de cabecera de película. Franjas a 45°, como la claqueta. Verde solo para "toma buena". */
+:root{
+  --paper:#ecece7; --paper2:#e0e0da; --ink:#0b0b0b; --ink2:#464642; --ok:#006b3a; --okbg:#c9f2dc;
+  --display:'Archivo','Arial Narrow','Helvetica Neue',Arial,sans-serif;
+  --body:'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --gut:max(16px,env(safe-area-inset-left,0px)); --gutr:max(16px,env(safe-area-inset-right,0px));
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+ul,ol{list-style:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.skip{position:fixed;left:12px;top:-80px;background:var(--ink);color:#fff;padding:12px 16px;z-index:100;font-weight:700}
+.skip:focus{top:12px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:var(--gut);padding-right:var(--gutr)}
+.disp{font-family:var(--display);font-stretch:62%;font-variation-settings:"wdth" 62;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+.num{font-variant-numeric:tabular-nums}
+
+header.top{border-bottom:3px solid var(--ink)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:12px}
+header.top svg{height:26px;width:auto;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 24px;background:var(--ink);color:var(--paper);font:700 16px var(--body);border:3px solid var(--ink);text-decoration:none;transition:background-color .12s linear,color .12s linear}
+.btn:hover{background:var(--paper);color:var(--ink)}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn.alt:hover{background:var(--ink);color:var(--paper)}
+
+/* Hero */
+.hero{padding-block:44px 64px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:end}
+h1{font-size:clamp(52px,9.4vw,132px);line-height:.86}
+h1 span{display:block}
+.lede{font-size:19px;max-width:46ch;margin-top:30px}
+.hero .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+
+/* Claqueta */
+.slate{border:3px solid var(--ink);background:var(--paper)}
+.stripe{height:36px;border-bottom:3px solid var(--ink);background:repeating-linear-gradient(135deg,var(--ink) 0 20px,var(--paper) 20px 40px);transform-origin:0 100%}
+.clap .stripe{animation:clap .22s ease-out}
+@keyframes clap{from{transform:rotate(-7deg)}to{transform:none}}
+.sl-grid{display:grid;grid-template-columns:1fr 1fr}
+.sl-grid>div{padding:10px 14px;border-bottom:2px solid var(--ink)}
+.sl-grid>div:nth-child(odd){border-right:2px solid var(--ink)}
+.sl-grid .full{grid-column:1/-1;border-right:0!important}
+.sl-grid small{display:block;font:500 12px var(--body);color:var(--ink2)}
+.sl-grid b{font:700 18px var(--body)}
+.sl-grid > div:nth-last-child(-n+1){border-bottom:0}
+
+/* Tomas */
+section.blk{padding-block:72px;border-top:3px solid var(--ink)}
+h2{font-size:clamp(40px,6.4vw,88px);line-height:.9;margin-bottom:14px}
+.sub{max-width:56ch;margin-bottom:40px}
+.takes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch}
+.take{display:flex;flex-direction:column;background:var(--paper)}
+.take .body{padding:18px 18px 8px;display:flex;flex-direction:column;gap:14px;flex:1}
+.take .tn{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.take h3{font-size:44px;line-height:.9}
+.take .tn span{font:700 14px var(--body)}
+.take p{max-width:36ch}
+.take .why{font-size:15px;color:var(--ink2)}
+.verd{display:grid;grid-template-columns:1fr 1fr;border-top:3px solid var(--ink)}
+.verd button{min-height:56px;padding:12px;font:700 16px var(--body);border-right:3px solid var(--ink);transition:background-color .1s linear,color .1s linear}
+.verd button:last-child{border-right:0}
+.verd button:hover{background:var(--paper2)}
+.verd button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.verd button.good[aria-pressed="true"]{background:var(--ok);color:#fff}
+.verd button[aria-pressed="true"]::before{content:"";display:inline-block;width:10px;height:10px;background:currentColor;margin-right:10px}
+
+/* Cuenta de 5 s (cabecera de película) */
+.leaderbox{border:3px solid var(--ink);padding:16px;display:grid;gap:12px;justify-items:center;background:var(--paper2)}
+.leader{position:relative;width:min(100%,230px);aspect-ratio:1;border:3px solid var(--ink);display:grid;place-items:center;background:var(--paper)}
+.leader::before,.leader::after{content:"";position:absolute;background:var(--ink)}
+.leader::before{left:50%;top:-14px;bottom:-14px;width:3px;transform:translateX(-50%);opacity:.35}
+.leader::after{top:50%;left:-14px;right:-14px;height:3px;transform:translateY(-50%);opacity:.35}
+.leader b{position:relative;z-index:1;font:900 150px/1 var(--display);font-stretch:62%;font-variation-settings:"wdth" 62;background:var(--paper);padding:0 10px}
+.leader b.done{font-size:46px}
+.bar{width:min(100%,230px);height:8px;border:2px solid var(--ink);position:relative}
+.bar i{position:absolute;inset:0;background:var(--ink);transform-origin:0 50%;transform:scaleX(0)}
+.bar i.run{transform:scaleX(1);transition:transform 5s linear}
+.leaderbox p.q{font-weight:700;text-align:center;font-size:15px;min-height:46px}
+.go{width:100%}
+
+/* Montaje */
+.mont{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.reel{border:3px solid var(--ink)}
+.reel li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:16px 18px;border-bottom:2px solid var(--ink)}
+.reel li:last-child{border-bottom:0}
+.reel .k{font:900 34px/1 var(--display);font-stretch:62%;font-variation-settings:"wdth" 62}
+.reel .st{font:700 14px var(--body);padding:5px 10px;border:2px solid var(--ink)}
+.reel .st.good{background:var(--ok);color:#fff;border-color:var(--ok)}
+.reel .st.rep{background:var(--ink);color:var(--paper)}
+.msg{border:3px solid var(--ink);padding:18px;background:var(--paper2)}
+.msg h3{font-size:30px;line-height:.95;margin-bottom:10px}
+.msgbox{background:var(--paper);border:2px solid var(--ink);padding:12px 14px;font:500 15px/1.45 var(--body);margin-bottom:16px;overflow-wrap:anywhere}
+.read{margin-bottom:16px}
+.msg .btn{width:100%}
+.micro{font-size:14px;color:var(--ink2);margin-top:12px}
+
+/* Listo */
+.deliver li{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) auto;gap:6px 28px;padding:20px 0;border-bottom:2px solid var(--ink);align-items:baseline}
+.deliver{border-top:3px solid var(--ink)}
+.deliver h3{font:800 28px/1 var(--display);font-stretch:62%;font-variation-settings:"wdth" 62}
+.deliver .tg{font:700 13px var(--body);border:2px solid var(--ink);padding:3px 9px;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--ink)}
+.step{padding:20px 20px 10px 0}
+.step b{display:block;font:800 30px/1 var(--display);font-stretch:62%;font-variation-settings:"wdth" 62;margin-bottom:10px}
+.assure{margin-top:28px;display:grid;gap:8px}
+.assure li{display:flex;gap:12px}.assure li::before{content:"";flex:none;width:10px;height:10px;background:var(--ink);margin-top:9px}
+details{border-top:2px solid var(--ink)}details:last-of-type{border-bottom:2px solid var(--ink)}
+summary{padding:18px 0;font:700 20px/1.25 var(--body);cursor:pointer;display:flex;justify-content:space-between;gap:16px;min-height:56px}
+summary::after{content:"+";font:700 26px/1 var(--body)}details[open] summary::after{content:"−"}
+details p{padding:0 0 20px;max-width:64ch}
+footer{border-top:3px solid var(--ink);padding-block:36px 90px;font-size:14px}
+footer .wrap{display:grid;gap:8px;color:var(--ink2)}
+
+@media (max-width:900px){
+  .hero .wrap{grid-template-columns:1fr}
+  .takes{grid-template-columns:1fr}
+  .mont{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+}
+@media (max-width:560px){
+  .deliver li{grid-template-columns:1fr;gap:6px}
+  .steps{grid-template-columns:1fr}
+  header.top svg{height:22px}
+  .btn{padding:12px 18px}
+}
+@media (prefers-reduced-motion:reduce){.clap .stripe{animation:none}.bar i.run{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#tomas">Ir a las tres pruebas</a>
+<header class="top"><div class="wrap">
+  <a href="#" aria-label="LSS — Local Systems Studio, inicio">
+    <svg viewBox="0 0 480 80" fill="none" aria-hidden="true" focusable="false">
+      <path d="M 4 28 L 4 4 L 28 4" stroke="#0B0B0B" stroke-width="5" stroke-linecap="square"/><path d="M 52 4 L 76 4 L 76 28" stroke="#0B0B0B" stroke-width="5" stroke-linecap="square"/><path d="M 4 52 L 4 76 L 28 76" stroke="#0B0B0B" stroke-width="5" stroke-linecap="square"/><path d="M 52 76 L 76 76 L 76 52" stroke="#0B0B0B" stroke-width="5" stroke-linecap="square"/>
+      <line x1="4" y1="38" x2="60" y2="38" stroke="#006B3A" stroke-width="6" stroke-linecap="square"/><line x1="60" y1="38" x2="60" y2="60" stroke="#006B3A" stroke-width="6" stroke-linecap="square"/>
+      <text x="100" y="56" font-family="'Inter Tight',sans-serif" font-weight="700" font-size="44" fill="#0B0B0B" letter-spacing="4">LSS</text>
+      <line x1="218" y1="12" x2="218" y2="68" stroke="#6E6E6E" stroke-width="1"/>
+      <text x="234" y="28" font-family="'Inter Tight',sans-serif" font-size="10" fill="#0B0B0B" letter-spacing="3">LOCAL</text><text x="234" y="45" font-family="'Inter Tight',sans-serif" font-size="10" fill="#0B0B0B" letter-spacing="3">SYSTEMS</text><text x="234" y="62" font-family="'Inter Tight',sans-serif" font-size="10" fill="#0B0B0B" letter-spacing="3">STUDIO</text>
+    </svg>
+  </a>
+  <a class="btn" href="#montaje">Pedir diagnóstico</a>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <div>
+    <h1 class="disp"><span>Que te encuentren,</span><span>te entiendan</span><span>y puedan agendar.</span></h1>
+    <p class="lede">Una persona que no te conoce te busca, compara y decide en segundos. Haz tres pruebas desde tu celular y mira lo que ve ella. Después te armamos el diagnóstico.</p>
+    <div class="acts"><a class="btn" href="#tomas">Empezar las pruebas</a><a class="btn alt" href="#listo">Qué dejamos listo</a></div>
+  </div>
+  <div class="slate" id="slate0" aria-hidden="true">
+    <div class="stripe"></div>
+    <div class="sl-grid">
+      <div class="full"><small>Escena</small><b>Primera visita de un desconocido</b></div>
+      <div><small>Toma</small><b class="num">1 – 3</b></div><div><small>Fecha</small><b class="num" id="fecha">—</b></div>
+      <div class="full"><small>Produce</small><b>LSS · Local Systems Studio</b></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="blk" id="tomas"><div class="wrap">
+  <h2 class="disp">Tres pruebas, tres tomas.</h2>
+  <p class="sub">Son las mismas tres comprobaciones que hacemos en tu diagnóstico. Hazlas con tu negocio y marca cada toma: buena, o a repetir.</p>
+  <div class="takes">
+   <article class="take slate" id="take1"><div class="stripe"></div>
+     <div class="body"><div class="tn"><h3 class="disp">Te encuentran</h3><span class="num">Toma 1 de 3</span></div>
+       <p>Busca tu servicio y tu ciudad en Google, a ver si apareces.</p>
+       <p class="why">Se ve bien cuando tu ficha muestra servicios, horario y contacto claros.</p></div>
+     <div class="verd" role="group" aria-label="Resultado de la toma 1"><button type="button" class="good" data-t="1" data-v="ok" aria-pressed="false">Toma buena</button><button type="button" data-t="1" data-v="rep" aria-pressed="false">A repetir</button></div>
+   </article>
+   <article class="take slate" id="take2"><div class="stripe"></div>
+     <div class="body"><div class="tn"><h3 class="disp">Te entienden</h3><span class="num">Toma 2 de 3</span></div>
+       <p>Abre tu sitio y tu ficha de Google. Con la cuenta de cinco segundos, mira si se entiende qué haces, dónde y cómo agendar.</p>
+       <div class="leaderbox">
+         <div class="leader" aria-hidden="true"><b id="num">5</b></div>
+         <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+         <p class="q" id="lq" aria-live="polite">Pulsa, abre tu sitio y mira.</p>
+         <button type="button" class="btn alt go" id="start">Iniciar cuenta de 5 segundos</button>
+       </div></div>
+     <div class="verd" role="group" aria-label="Resultado de la toma 2"><button type="button" class="good" data-t="2" data-v="ok" aria-pressed="false">Toma buena</button><button type="button" data-t="2" data-v="rep" aria-pressed="false">A repetir</button></div>
+   </article>
+   <article class="take slate" id="take3"><div class="stripe"></div>
+     <div class="body"><div class="tn"><h3 class="disp">Te escriben</h3><span class="num">Toma 3 de 3</span></div>
+       <p>Intenta escribirte como si fueras un cliente nuevo: ¿lo logras en un solo paso?</p>
+       <p class="why">Se ve bien cuando un botón o enlace te lleva directo a la conversación o a la agenda.</p></div>
+     <div class="verd" role="group" aria-label="Resultado de la toma 3"><button type="button" class="good" data-t="3" data-v="ok" aria-pressed="false">Toma buena</button><button type="button" data-t="3" data-v="rep" aria-pressed="false">A repetir</button></div>
+   </article>
+  </div>
+</div></section>
+
+<section class="blk" id="montaje"><div class="wrap">
+  <h2 class="disp">Montaje.</h2>
+  <p class="sub">Tus tres tomas, en orden. Con esto, tu mensaje de diagnóstico sale con lo que ya viste.</p>
+  <div class="mont">
+    <ol class="reel" id="reel" aria-label="Resumen de tus tres tomas"></ol>
+    <div class="msg">
+      <h3 class="disp">Pide tu diagnóstico.</h3>
+      <p class="read" id="read"></p>
+      <p class="micro" style="margin:0 0 8px;color:var(--ink)"><b>Este es el mensaje que se abrirá en WhatsApp:</b></p>
+      <div class="msgbox" id="msgbox"></div>
+      <a class="btn" id="wa" href="#" target="_blank" rel="noopener noreferrer">Pedir mi diagnóstico</a>
+      <p class="micro">WhatsApp abre una conversación con LSS; respondemos personalmente. Diagnóstico sin costo y sin compromiso. Hacemos hasta 10 diagnósticos por semana.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="blk" id="listo"><div class="wrap">
+  <h2 class="disp">Lo que dejamos listo.</h2>
+  <p class="sub">Un sistema, de la búsqueda al mensaje. Cada pieza responde a una de las tres tomas.</p>
+  <ul class="deliver">
+    <li><h3>Tu sitio web</h3><p>Un sitio con identidad propia, a la medida de tu negocio y pensado primero para el celular, con tus textos explicados con claridad y en tu tono.</p><span class="tg">Toma 2</span></li>
+    <li><h3>Página de tu servicio principal</h3><p>Una página aparte, en su propio subdominio, para el servicio que elijas, lista para compartir en tus redes y llevar a quien te busca justo a eso.</p><span class="tg">Toma 2</span></li>
+    <li><h3>Google coherente</h3><p>Tu ficha de Google y tu contacto directo, alineados con tu sitio desde el primer vistazo.</p><span class="tg">Toma 1</span></li>
+    <li><h3>WhatsApp y agenda listos</h3><p>Un botón y un mensaje inicial que ordenan la conversación, y un calendario conectado con confirmación de la cita.</p><span class="tg">Toma 3</span></li>
+    <li><h3>Tu dirección web, hospedaje y correo</h3><p>Tu dominio, el hospedaje administrado por LSS y tu correo profesional, para que todo funcione desde el primer día.</p><span class="tg">Las tres</span></li>
+  </ul>
+  <p class="sub" style="margin-top:22px;margin-bottom:0">Una landing de una página o un sitio de varias, según lo que tu negocio necesite. Alcance, inversión, vigencia y renovación van por escrito en tu propuesta.</p>
+</div></section>
+
+<section class="blk" id="proceso"><div class="wrap">
+  <h2 class="disp">Cuatro pasos, sin juntas largas.</h2>
+  <ol class="steps">
+    <li class="step"><b>Pides tu diagnóstico</b><p>Escribes DIAGNÓSTICO por WhatsApp y nos cuentas de tu negocio. Te enviamos tres hallazgos sobre cómo te encuentran, te entienden y te contactan.</p></li>
+    <li class="step"><b>Te enviamos una propuesta</b><p>Qué incluye, cuánto cuesta y en qué tiempos, por escrito.</p></li>
+    <li class="step"><b>Lo construimos y lo ves</b><p>Revisas tu sitio en un enlace privado y nos mandas tus ajustes en una sola ronda.</p></li>
+    <li class="step"><b>Lo entregamos</b><p>Lo abres en tu teléfono, pruebas el camino completo —buscar, escribir, agendar— y recibes todo a tu nombre.</p></li>
+  </ol>
+  <ul class="assure"><li>Tu dominio y tus cuentas quedan a tu nombre.</li><li>Nada se publica sin tu aprobación.</li><li>Pagas el saldo cuando ves tu sitio funcionando.</li></ul>
+</div></section>
+
+<section class="blk" id="preguntas"><div class="wrap">
+  <h2 class="disp">Preguntas.</h2>
+  <details><summary>¿Esto me trae pacientes nuevos?</summary><p>No compramos ni prometemos tráfico. Dejamos listo lo que hace que, cuando alguien que no te conoce te busca, te encuentre, entienda qué haces y pueda escribirte o agendar. Lo demás depende de tu oferta, tu reputación y tu mercado.</p></details>
+  <details><summary>¿Qué recibo en el diagnóstico?</summary><p>Tres hallazgos por escrito sobre cómo te encuentran, cómo te entienden y cómo te contactan, con el principal freno y un siguiente paso sugerido. Revisamos información pública y lo que nos compartas; es sin costo y no obliga a nada.</p></details>
+  <details><summary>¿Y si ya tengo página o uso una agenda?</summary><p>Trabajamos con lo que tienes. Si tu página sirve, te decimos qué corregir en lugar de rehacerla. Si usas una agenda, tu sitio lleva un botón hacia ella.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><p>LSS — Local Systems Studio. Sitio, ficha de Google, WhatsApp y agenda para clínicas y negocios que atienden por cita. Trabajamos a distancia.</p><p>+52 833 326 3389 · contacto@lsslocalsystemsstudio.com · México / remoto</p><p>Prototipo de dirección creativa. Las tomas son autodiagnóstico: la página no envía ni guarda tus respuestas.</p></div></footer>
+
+<script>
+(function(){
+'use strict';
+var BASE='DIAGNÓSTICO. Nombre: ___ | Ciudad: ___ | Tipo de negocio: ___ | Mi Google o Instagram: ___';
+var NAMES={1:'Te encuentran',2:'Te entienden',3:'Te escriben'};
+var state={1:null,2:null,3:null};
+var reel=document.getElementById('reel'),box=document.getElementById('msgbox'),wa=document.getElementById('wa'),read=document.getElementById('read');
+try{document.getElementById('fecha').textContent=new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'})}catch(e){}
+
+function label(v){return v==='ok'?'Toma buena':v==='rep'?'A repetir':'Sin hacer'}
+function render(){
+  reel.innerHTML='';
+  [1,2,3].forEach(function(n){
+    var li=document.createElement('li'),k=document.createElement('span'),t=document.createElement('span'),s=document.createElement('span');
+    k.className='k disp';k.textContent=String(n);t.textContent=NAMES[n];
+    s.className='st '+(state[n]==='ok'?'good':state[n]==='rep'?'rep':'');s.textContent=label(state[n]);
+    li.appendChild(k);li.appendChild(t);li.appendChild(s);reel.appendChild(li);
+  });
+  var done=[1,2,3].filter(function(n){return state[n]}).length;
+  var reps=[1,2,3].filter(function(n){return state[n]==='rep'});
+  var txt;
+  if(!done)txt='Aún no marcas ninguna toma. Puedes pedir el diagnóstico sin hacerlas.';
+  else if(reps.length)txt='Para repetir: '+reps.map(function(n){return NAMES[n].toLowerCase()}).join(' y ')+'. Es lo primero que revisamos en tu diagnóstico.';
+  else if(done===3)txt='Las tres tomas salieron buenas. Si tu base ya funciona, te lo decimos en el diagnóstico.';
+  else txt='Faltan tomas por marcar.';
+  read.textContent=txt;
+  var m=BASE;
+  if(done){m+=' | Mi prueba: '+[1,2,3].map(function(n){return NAMES[n].toLowerCase()+': '+(state[n]==='ok'?'bien':state[n]==='rep'?'a repetir':'sin hacer')}).join('; ')}
+  box.textContent=m;
+  wa.href='https://wa.me/528333263389?text='+encodeURIComponent(m);
+}
+document.querySelectorAll('.verd button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var n=b.getAttribute('data-t'),v=b.getAttribute('data-v');
+    state[n]=state[n]===v?null:v;
+    var card=document.getElementById('take'+n);
+    card.querySelectorAll('.verd button').forEach(function(x){x.setAttribute('aria-pressed',String(state[n]===x.getAttribute('data-v')))});
+    card.classList.remove('clap');void card.offsetWidth;if(state[n])card.classList.add('clap');
+    render();
+  });
+});
+
+/* Cuenta de 5 segundos: único movimiento de la página, y es el propio ejercicio */
+var num=document.getElementById('num'),prog=document.getElementById('prog'),lq=document.getElementById('lq'),start=document.getElementById('start'),tm=null;
+start.addEventListener('click',function(){
+  clearInterval(tm);var n=5;
+  num.className='';num.textContent='5';prog.className='';void prog.offsetWidth;prog.className='run';
+  lq.textContent='Mira tu sitio: ¿qué haces, dónde y cómo agendar?';start.disabled=true;
+  tm=setInterval(function(){
+    n--;
+    if(n>0){num.textContent=String(n)}
+    else{clearInterval(tm);num.className='done';num.textContent='Tiempo';lq.textContent='¿Se entendió qué haces, dónde y cómo agendar? Marca la toma.';start.disabled=false;start.textContent='Repetir la cuenta'}
+  },1000);
+});
+render();
+})();
+</script>
+</body>
+</html>

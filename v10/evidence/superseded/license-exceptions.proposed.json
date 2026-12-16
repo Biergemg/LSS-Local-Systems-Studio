@@ -1,0 +1,19 @@
+{
+  "_status": "PROPUESTA — NO ES UNA EXCEPCIÓN VIGENTE. El verificador solo lee license-exceptions.json y exige reviewedBy + reviewedAt de un humano. Ver v10/docs/LICENSES-LGPL-SHARP.md",
+  "exceptions": [
+    { "package": "@img/sharp-libvips-darwin-arm64", "license": "LGPL-3.0-or-later", "rationale": "Opcional, sin modificar, paquete npm reemplazable; no se transmite a terceros ni se usa en ejecución (sin next/image). Condiciones en LICENSES-LGPL-SHARP.md §4.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-libvips-darwin-x64", "license": "LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-libvips-linux-arm", "license": "LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-libvips-linux-arm64", "license": "LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-libvips-linux-ppc64", "license": "LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-libvips-linux-riscv64", "license": "LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-libvips-linux-s390x", "license": "LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-libvips-linux-x64", "license": "LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-libvips-linuxmusl-arm64", "license": "LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-libvips-linuxmusl-x64", "license": "LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-wasm32", "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT", "rationale": "Ídem (incluye libvips compilado a WebAssembly).", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-win32-arm64", "license": "Apache-2.0 AND LGPL-3.0-or-later", "rationale": "Ídem (binario con libvips incluido).", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-win32-ia32", "license": "Apache-2.0 AND LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" },
+    { "package": "@img/sharp-win32-x64", "license": "Apache-2.0 AND LGPL-3.0-or-later", "rationale": "Ídem.", "reviewedBy": "", "reviewedAt": "" }
+  ]
+}

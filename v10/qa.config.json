@@ -1,0 +1,29 @@
+{
+  "schema": "lss-web-v10/qa-config/1",
+  "maxAgeHours": 72,
+  "notes": "Fuente única de comandos de QA, GENÉRICA para cualquier cliente: no contiene rutas ni rasgos de un sitio. Las rutas se descubren en el sitio construido (check routes → routes.json, con hash en el registro) y lo propio de cada proyecto vive en v10/project.json, cuyo digest queda registrado. Umbrales: LCP ≤2500 ms, CLS ≤0,1 (web.dev, Core Web Vitals 'good', percentil 75; aquí se aplican a laboratorio como PROXY, no como CWV de campo). TBT ≤200 ms es proxy de laboratorio de INP (INP ≤200 ms solo se mide en campo/interacción real). Presupuestos de bytes: política de regresión, no un estándar externo.",
+  "checks": [
+    { "id": "lint", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npm", "run", "lint"]], "cwd": ".", "timeoutMs": 300000, "minDurationMs": 600 },
+    { "id": "typecheck", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["node", "v10/qa/scripts/typecheck.mjs"]], "cwd": ".", "timeoutMs": 300000, "minDurationMs": 2000 },
+    { "id": "build", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npm", "run", "build"]], "cwd": ".", "timeoutMs": 600000, "minDurationMs": 500, "mustMatch": ["Compiled successfully|\\[build\\] .*Complete!", "Generating static pages|page\\(s\\) built"], "mustNotMatch": ["Failed to compile", "\\[ERROR\\]"] },
+    { "id": "routes", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["node", "v10/qa/scripts/discover-routes.mjs", "--out", "{{out}}/routes.json"]], "cwd": ".", "artifactFiles": ["routes.json"], "timeoutMs": 60000, "minDurationMs": 20, "mustMatch": ["ROUTES OK"] },
+    { "id": "links", "kind": "exit", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["node", "v10/qa/scripts/check-links.mjs"]], "cwd": ".", "timeoutMs": 120000, "minDurationMs": 20, "mustMatch": ["LINKS OK"] },
+    { "id": "css", "kind": "exit", "requiredIn": ["revision", "new-build"], "steps": [["node", "v10/qa/scripts/check-css.mjs"]], "cwd": ".", "timeoutMs": 60000, "minDurationMs": 10, "mustMatch": ["CSS OK"] },
+    { "id": "security", "kind": "exit", "requiredIn": ["revision", "new-build"], "steps": [["node", "v10/qa/scripts/check-security.mjs"]], "cwd": ".", "timeoutMs": 180000, "minDurationMs": 20, "mustMatch": ["SECURITY OK"] },
+    { "id": "licenses", "kind": "exit", "requiredIn": ["revision", "new-build"], "steps": [["node", "v10/qa/scripts/check-licenses.mjs"]], "cwd": ".", "timeoutMs": 120000, "minDurationMs": 20, "mustMatch": ["LICENSES OK"] },
+    { "id": "e2e", "kind": "playwright", "requiredIn": ["hotfix", "revision", "new-build"], "steps": [["npx", "--no-install", "playwright", "test", "-c", "playwright.config.mjs"]], "cwd": "v10/qa", "env": { "PLAYWRIGHT_JSON_OUTPUT_FILE": "{{out}}/e2e.json", "V10_ROUTES_FILE": "{{out}}/routes.json" }, "artifactFiles": ["e2e.json"], "timeoutMs": 1500000, "minDurationMs": 3000,
+      "provides": [
+        { "id": "browser", "tag": "browser", "projects": ["chromium-390", "chromium-1440"], "minPerProject": 4, "requiredIn": ["hotfix", "revision", "new-build"] },
+        { "id": "cross-browser", "tag": "browser", "projects": ["firefox-1440", "webkit-390"], "minPerProject": 4, "requiredIn": ["revision", "new-build"] },
+        { "id": "responsive", "tag": "responsive", "projects": ["chromium-320", "chromium-390", "chromium-768", "chromium-1440"], "minPerProject": 2, "requiredIn": ["revision", "new-build"] },
+        { "id": "keyboard", "tag": "keyboard", "projects": ["chromium-390", "chromium-1440"], "minPerProject": 2, "requiredIn": ["revision", "new-build"] },
+        { "id": "reduced-motion", "tag": "reduced-motion", "projects": ["chromium-1440"], "minPerProject": 2, "requiredIn": ["revision", "new-build"] },
+        { "id": "ctas-and-forms", "tag": "cta", "projects": ["chromium-390", "chromium-1440"], "minPerProject": 2, "requiredIn": ["revision", "new-build"] }
+      ] },
+    { "id": "accessibility", "kind": "axe", "requiredIn": ["revision", "new-build"], "steps": [["node", "v10/qa/scripts/run-axe.mjs", "--routes", "{{out}}/routes.json", "--out", "{{out}}/axe.json"]], "cwd": ".", "artifactFiles": ["axe.json"], "timeoutMs": 900000, "minDurationMs": 2000,
+      "axe": { "urls": "@routes", "viewports": ["320", "1440"], "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"], "minPasses": 10 } },
+    { "id": "performance", "kind": "lighthouse", "requiredIn": ["revision", "new-build"], "steps": [["node", "v10/qa/scripts/run-lighthouse.mjs", "--routes", "{{out}}/routes.json", "--out", "{{out}}/lighthouse.json"]], "cwd": ".", "artifactFiles": ["lighthouse.json"], "timeoutMs": 1200000, "minDurationMs": 5000,
+      "lighthouse": { "urls": "@lighthouse", "formFactors": ["mobile", "desktop"], "runs": 3,
+        "budgets": { "mobile": { "lcpMs": 2500, "cls": 0.1, "tbtMs": 200 }, "desktop": { "lcpMs": 2500, "cls": 0.1, "tbtMs": 200 } } } }
+  ]
+}

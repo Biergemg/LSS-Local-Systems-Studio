@@ -1,0 +1,13 @@
+{
+  "name": "lss-web-v10-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Herramientas de QA de LSS WEB V10, aisladas del lockfile de producción del sitio. Nunca se empaquetan en el build.",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.0",
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "12.8.2"
+  }
+}

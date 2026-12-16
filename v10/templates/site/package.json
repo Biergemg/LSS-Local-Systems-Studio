@@ -1,0 +1,32 @@
+{
+  "name": "{{slug}}",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "lint": "eslint",
+    "preview": "node v10/scripts/preview.mjs",
+    "v10:check": "node v10/scripts/check-contract.mjs",
+    "v10:init": "node v10/scripts/init-run.mjs",
+    "v10:capture": "node v10/scripts/capture.mjs",
+    "v10:run-qa": "node v10/scripts/run-qa.mjs",
+    "v10:verify": "node v10/scripts/verify-run.mjs",
+    "v10:status": "node v10/scripts/status.mjs",
+    "v10:trust-init": "node v10/scripts/trust-init.mjs",
+    "v10:sign": "node v10/scripts/sign.mjs"
+  },
+  "dependencies": {
+    "next": "16.2.4",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.4",
+    "typescript": "^5"
+  }
+}

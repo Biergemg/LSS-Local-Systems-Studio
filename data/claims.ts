@@ -1,12 +1,13 @@
-/* Frases de la oferta operativa: un solo punto de control. Cambiar cualquiera de ellas requiere confirmación previa de la titular del sitio. */
+/* Afirmaciones operativas SIN respaldo verificado. Estado: pendiente de confirmación de la titular.
+   Lo único que se publica es `published`. El texto original del sitio anterior NO vive en este archivo (para que no entre al paquete del navegador):
+   está documentado en docs/AFIRMACIONES-PENDIENTES.md junto con el respaldo que falta.
+   Para publicar una afirmación original hace falta confirmación expresa de la titular y un respaldo que se pueda mostrar; entonces se cambia `status` y
+   `published` en un commit propio y se actualiza la prueba «afirmaciones pendientes» de tests/integration/visor-integration.mjs. */
 
 export const CLAIMS = {
-  /* Cupo semanal de diagnósticos o plazo de respuesta: no se publica hasta que exista una política operativa verificable. */
   quota: { status: 'pending', published: '' },
-  /* Agenda: solo enlace a una plataforma existente; cualquier implementación nueva se define en la propuesta. */
   calendar: {
-    status: 'conditional',
-    published:
-      'Si ya utilizas una plataforma de citas, podemos enlazarla desde tu sitio. Si necesitas implementar una, definimos la herramienta, su configuración y sus confirmaciones en la propuesta antes de contratarla.',
+    status: 'pending',
+    published: 'Un botón y un mensaje inicial que ordenan la conversación. Si ya usas una agenda, tu sitio lleva un botón hacia ella.',
   },
 } as const;

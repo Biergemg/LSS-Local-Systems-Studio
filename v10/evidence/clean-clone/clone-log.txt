@@ -1,0 +1,28 @@
+inicio 2026-11-07T01:59:57
+git : Cloning into 'C:\Users\BIERGE~1\AppData\Local\Temp\v10_clean\lss-web-clean'...
+En C:\Users\Bierge Ponce\AppData\Local\Temp\v10_clone.ps1: 9 Car?cter: 1
++ git clone --no-hardlinks $repo $clone 2>&1 | Out-File $log -Append -E ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Cloning into 'C...s-web-clean'...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+done.
+CLONE HEAD 6eaaaa5683659f84e9e4bcc2b4a683a22c95a3f9
+CLONE status: 0 cambios
+.env.local presente en el clon: False
+=== check-contract
+V10 CONTRACT PASS: archivos, modos, dependencias, kinds, sin claves inertes, skills sincronizadas, sin rutas obsoletas
+exit check-contract 0
+=== verify-run (expediente copiado desde el repositorio de trabajo)
+exit verify-run (clon) 1
+igual por clave: {"runId":true,"floors":true,"risk":true,"release":true,"global":true}
+gates distintos: []
+veredicto id??ntico: true
+=== adversarial completo en el clon
+inicio adversarial 2026-11-07T02:00:04
+PASS T43 [ataque ???] El VERIFICADOR (no solo el runner) rechaza un QA cuando el ??rbol material est?? sucio al verificar (WORKTREE_DIRTY); T16b solo cubr??a el runner
+PASS T44 [ataque 3] Con --require-ci (requireCi) un QA de procedencia LOCAL queda BLOQUEADO (QA_CI_ATTESTATION_REQUIRED); sin la bandera sigue verificable
+
+ADVERSARIAL: 61/61 pruebas con resultado esperado
+exit adversarial (clon) 0
+fin 2026-11-07T02:11:29

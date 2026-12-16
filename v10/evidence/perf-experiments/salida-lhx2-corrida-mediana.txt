@@ -1,0 +1,42 @@
+
+=== /@mobile (3 corridas)
+LCP/TBT por corrida: 0:3835/3312  1:3443/394  2:3316/609
+corrida mediana por LCP: índice 1 LCP 3443 TBT 394 FCP 1114 TTI 3475 SI 1528
+benchmarkIndex 973.5 hostUA Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+settings {"m":"simulate","t":{"rttMs":150,"throughputKbps":1638.4,"requestLatencyMs":562.5,"downloadThroughputKbps":1474.5600000000002,"uploadThroughputKbps":675,"cpuSlowdownMultiplier":4}}
+lcp-breakdown-insight {"type":"list","items":[{"type":"table","headings":[{"key":"label","valueType":"text","label":"Subpart"},{"key":"duration","valueType":"ms","label":"Duration"}],"items":[{"subpart":"timeToFirstByte","label":"Time to first byte","duration":16.525000244140625},{"subpart":"elementRenderDelay","label":"Element render delay","duration":510.33099975585935}]},{"type":"node","lhId":"page-0-P","path":"1,HTML,1,BODY,36,DIV,0,DIV,0,P","selector":"body.min-h-full > div.privacy-consent > div > p","boundingRect":{"top":735,"bottom":769,"left":16,"right":396,"width":380,"height":34},"snippet":"<p>","nodeLabel":"Medición opcional. Google Analytics: visitas y clics; Meta: medición publicitar…"}]}
+lcp-element [{"type":"table","headings":[{"key":"node","valueType":"node","label":"Element"}],"items":[{"node":{"type":"node","lhId":"page-0-P","path":"1,HTML,1,BODY,36,DIV,0,DIV,0,P","selector":"body.min-h-full > div.privacy-consent > div > p","boundingRect":{"top":735,"bottom":769,"left":16,"right":396,"width":380,"height":34},"snippet":"<p>","nodeLabel":"Medición opcional. Google Analytics: visitas y clics; Meta: medición publicitar…"}}]},{"type":"table","headings":[{"key":"phase","valueType":"text","label":"Phase"},{"key":"percent","valueType":"text","label":"% of LCP"},{"key":"timing","valueType":"ms","label":"Timing"}],"items":[{"phase":"TTFB","timing":470.1676,"percent":"14%"},{"phase":"Load Delay","timing":0,"percent":"0%"},{"phase":"Load Time","timing":0,"percent":"0%"},{"phase":"Render Delay","timing":2972.3352000000004,"percent":"86%"}]}]
+mainthread-work 3607 [["other",1595],["scriptEvaluation",807],["styleLayout",768],["paintCompositeRender",263],["scriptParseCompile",111],["parseHTML",49],["garbageCollection",14]]
+bootup-time 870 [["http://127.0.0.1:3109/",1816,"script",20,"parse",36],["0.1:3109/_next/static/chunks/0v9c2uadhpd-i.js",837,"script",644,"parse",24],["0.1:3109/_next/static/chunks/06d4t2lejd7im.js",432,"script",55,"parse",3],["Unattributable",375,"script",14,"parse",0],["0.1:3109/_next/static/chunks/0vxi98ewbbk5w.js",88,"script",53,"parse",21]]
+long-tasks [["0.1:3109/_next/static/chunks/0v9c2uadhpd-i.js",3061,382],["http://127.0.0.1:3109/",913,308],["Unattributable",770,64],["0.1:3109/_next/static/chunks/0v9c2uadhpd-i.js",3443,59]]
+tbt score 0.68
+requests por tipo {"Document":"1 req / 15.0 KB","Font":"4 req / 89.2 KB","Stylesheet":"1 req / 10.7 KB","Script":"8 req / 155.0 KB","Other":"1 req / 4.5 KB","Fetch":"3 req / 10.2 KB"}
+scripts [["0yu3k-pmkudgf.js","7.9KB",45,78],["0dgq26a5_oy.a.js","10.7KB",50,85],["0v9c2uadhpd-i.js","69.5KB",53,110],["0vxi98ewbbk5w.js","38.5KB",58,103],["turbopack-0jvbszkb2d2ff.js","4.4KB",65,90],["0m7e~oyvhves..js","4.9KB",79,101],["0d3shmwh5_nmn.js","13.0KB",80,106],["06d4t2lejd7im.js","6.2KB",85,105]]
+fonts [["017d9bea37084d9b-s.p.179.vsfvx","40.6KB",35,50],["8d05cfa5faa8406c-s.p.0kbulo~7o","9.6KB",36,53],["dc0d9adbac686440-s.p.0~z396rbj","9.5KB",36,58],["f06bf9da926bae75-s.p.0pz0x0ecz","29.5KB",37,65]]
+doc [["http://127.0.0.1:3109/","15.0KB",1,16]]
+render-blocking-insight score 0.5 savingsMs {"FCP":0,"LCP":0} 
+unused-javascript score 0 savingsMs {"FCP":0,"LCP":100} Est savings of 27 KiB
+legacy-javascript-insight score 0 savingsMs {"FCP":0,"LCP":300} Est savings of 14 KiB
+dom-size-insight score 1 savingsMs {"INP":0} 
+network-dependency-tree-insight score 0 savingsMs {"LCP":0} 
+
+=== /servicios/presencia-digital@mobile (3 corridas)
+LCP/TBT por corrida: 0:2909/305  1:2949/298  2:2205/488
+corrida mediana por LCP: índice 0 LCP 2909 TBT 305 FCP 778 TTI 3142 SI 839
+benchmarkIndex 1083.5 hostUA Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+settings {"m":"simulate","t":{"rttMs":150,"throughputKbps":1638.4,"requestLatencyMs":562.5,"downloadThroughputKbps":1474.5600000000002,"uploadThroughputKbps":675,"cpuSlowdownMultiplier":4}}
+lcp-breakdown-insight {"type":"list","items":[{"type":"table","headings":[{"key":"label","valueType":"text","label":"Subpart"},{"key":"duration","valueType":"ms","label":"Duration"}],"items":[{"subpart":"timeToFirstByte","label":"Time to first byte","duration":9.694},{"subpart":"elementRenderDelay","label":"Element render delay","duration":291.983}]},{"type":"node","lhId":"page-0-P","path":"1,HTML,1,BODY,4,MAIN,0,SECTION,0,DIV,2,P","selector":"main#contenido > section.section > div.container > p.lede","boundingRect":{"top":261,"bottom":397,"left":20,"right":392,"width":372,"height":136},"snippet":"<p class=\"lede\">","nodeLabel":"Si alguien busca tu negocio por primera vez, necesita saber qué haces, si puede…"}]}
+lcp-element [{"type":"table","headings":[{"key":"node","valueType":"node","label":"Element"}],"items":[{"node":{"type":"node","lhId":"page-0-P","path":"1,HTML,1,BODY,4,MAIN,0,SECTION,0,DIV,2,P","selector":"main#contenido > section.section > div.container > p.lede","boundingRect":{"top":261,"bottom":397,"left":20,"right":392,"width":372,"height":136},"snippet":"<p class=\"lede\">","nodeLabel":"Si alguien busca tu negocio por primera vez, necesita saber qué haces, si puede…"}}]},{"type":"table","headings":[{"key":"phase","valueType":"text","label":"Phase"},{"key":"percent","valueType":"text","label":"% of LCP"},{"key":"timing","valueType":"ms","label":"Timing"}],"items":[{"phase":"TTFB","timing":462.82255,"percent":"16%"},{"phase":"Load Delay","timing":0,"percent":"0%"},{"phase":"Load Time","timing":0,"percent":"0%"},{"phase":"Render Delay","timing":2446.6450999999997,"percent":"84%"}]}]
+mainthread-work 1470 [["scriptEvaluation",584],["other",457],["styleLayout",294],["scriptParseCompile",83],["paintCompositeRender",30],["parseHTML",23]]
+bootup-time 621 [["0.1:3109/_next/static/chunks/0v9c2uadhpd-i.js",521,"script",472,"parse",23],["://127.0.0.1:3109/servicios/presencia-digital",400,"script",16,"parse",20],["Unattributable",396,"script",11,"parse",0],["0.1:3109/_next/static/chunks/0vxi98ewbbk5w.js",94,"script",65,"parse",14]]
+long-tasks [["0.1:3109/_next/static/chunks/0v9c2uadhpd-i.js",2888,321],["://127.0.0.1:3109/servicios/presencia-digital",878,152],["Unattributable",659,149],["Unattributable",808,57]]
+tbt score 0.78
+requests por tipo {"Document":"1 req / 8.9 KB","Font":"4 req / 89.2 KB","Stylesheet":"1 req / 10.7 KB","Script":"9 req / 158.0 KB","Other":"1 req / 4.5 KB","Fetch":"4 req / 11.0 KB"}
+scripts [["0yu3k-pmkudgf.js","7.9KB",80,101],["0dgq26a5_oy.a.js","10.7KB",81,104],["0v9c2uadhpd-i.js","69.5KB",85,129],["0vxi98ewbbk5w.js","38.5KB",90,123],["turbopack-0jvbszkb2d2ff.js","4.4KB",91,107],["0m7e~oyvhves..js","4.9KB",102,123],["0d3shmwh5_nmn.js","13.0KB",104,125],["06evf_9bmjap_.js","3.0KB",105,124],["06d4t2lejd7im.js","6.2KB",387,394]]
+fonts [["017d9bea37084d9b-s.p.179.vsfvx","40.6KB",73,79],["8d05cfa5faa8406c-s.p.0kbulo~7o","9.6KB",74,89],["dc0d9adbac686440-s.p.0~z396rbj","9.5KB",74,85],["f06bf9da926bae75-s.p.0pz0x0ecz","29.5KB",74,90]]
+doc [["7.0.0.1:3109/servicios/presencia-digital","8.9KB",2,9]]
+render-blocking-insight score 0.5 savingsMs {"FCP":0,"LCP":0} 
+unused-javascript score 0 savingsMs {"FCP":0,"LCP":300} Est savings of 28 KiB
+legacy-javascript-insight score 0 savingsMs {"FCP":0,"LCP":150} Est savings of 14 KiB
+dom-size-insight score 1 savingsMs {"INP":0} 
+network-dependency-tree-insight score 0 savingsMs {"LCP":0} 

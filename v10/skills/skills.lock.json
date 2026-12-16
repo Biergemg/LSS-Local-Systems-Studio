@@ -1,0 +1,39 @@
+{
+  "schema": "lss-web-v10/skills-lock/1",
+  "note": "sha256 aceptados del SKILL.md de cada skill especializada. Siete anteriores: instalación verificada el 2026-11-10. customer-research, site-architecture y frontend-design: fuente oficial con commit fijado (ver approved-sources.json); se aceptan el archivo oficial LF y su instalación CRLF de Windows (ambos hashes declarados). Debe ser superconjunto de approved-sources.json (lo exige check-contract). Actualizar solo tras revisar el cambio de la skill.",
+  "skills": {
+    "copywriting": [
+      "37909bbc83d050fb8375e5b1df96725b6f7c7c3b6163d278c849fd58cac073b6"
+    ],
+    "cro": [
+      "fb4f8601c3c723b3167a21bd2a7ce7d4b6530f39fc28cc9f1e09d56530c9c5ce"
+    ],
+    "ui-ux-pro-max": [
+      "88aadd21220542083a455e373bd162ffe7843266a71f06f4d837bb3b34f9c9c7"
+    ],
+    "impeccable": [
+      "3324f3f4abdebd9e41957be4059d0633913a55e4bddc11f4ce8433236af69168"
+    ],
+    "seo-audit": [
+      "66c18add7037cc5ee3e9242858d007151690ba82557a3d6eb7e3fe4a5ad19577"
+    ],
+    "ai-seo": [
+      "9ca866ae95723d1545f8b0448c9fa94136c2d97517c885ffe90edea3fb865a23"
+    ],
+    "schema": [
+      "5606f9b71487823eeac123de47ee7c4745dd73ef25d89da0cac4d8ca31fa8653"
+    ],
+    "customer-research": [
+      "53857a6690b327c8e3f355bea6714e33bf7f0ed8495d26488334b64e0a8ec4f2",
+      "d12b522641884acb385f7a919138b5bfbe4ad9b070bd13a470923eebaa682a4f"
+    ],
+    "site-architecture": [
+      "9a703a6751c73f54aa837a6f26a458bfeabb805c1a39cf9aa8ecab81dce61995",
+      "0c71871aea12689012b4d85aaaf24a4752d3f0e985603c4992d5c0bf0fce57ea"
+    ],
+    "frontend-design": [
+      "b8009ae690dfa69edc7f08bb8715f32db8817112cfa4388741dbaf876c237df8",
+      "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"
+    ]
+  }
+}

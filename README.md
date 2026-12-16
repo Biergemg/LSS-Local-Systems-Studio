@@ -1,36 +1,15 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LSS — sitio oficial
 
-## Getting Started
+Repositorio de la web de Local Systems Studio.
 
-First, run the development server:
+## Producción asistida por IA
+**Sistema único: LSS WEB V10.** Antes de crear o modificar el sitio, Claude Code/Codex deben seguir `AGENTS.md`, `CLAUDE.md` y la skill `lss-web-v10`. Contrato, flujo y modelo de confianza en `v10/README.md` y `v10/docs/`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Comandos
+- `npm run dev`: desarrollo local.
+- `npm run lint`: ESLint.
+- `npx next typegen && npx tsc --noEmit`: tipos (`next-env.d.ts` se genera y no se versiona).
+- `npm run build`: compilación.
+- `npm run v10:check`: contrato V10 (incluye guarda de claves inertes y skills sincronizadas).
+- `npm run v10:adversarial`: pruebas adversariales reales del sistema de evidencias y aprobaciones.
+- `node v10/scripts/run-qa.mjs --run <id> --mode <modo>` y `node v10/scripts/verify-run.mjs <id>`: QA canónico y verificación de expediente (requiere `npm ci --prefix v10/qa` y navegadores de Playwright).

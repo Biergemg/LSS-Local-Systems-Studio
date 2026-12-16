@@ -1,0 +1,379 @@
+{
+  "schema": "lss-web-v10/evidence/qa-real-run/2",
+  "generatedAt": "2026-11-07T03:32:04.047Z",
+  "nota": "Hechos del runner canónico + veredicto RECALCULADO por verify-run.mjs. Procedencia LOCAL_UNATTESTED: no es evidencia de CI ni de firma humana. Sustituye a la corrida run-2026-11-07-18b9e7a0 (obsoleta: el código del sitio cambió).",
+  "runId": "run-2026-11-07-e9f2b106",
+  "recordKeys": [
+    "schema",
+    "runId",
+    "startedAt",
+    "endedAt",
+    "mode",
+    "executor",
+    "commit",
+    "materialDigest",
+    "configDigest",
+    "runnerDigest",
+    "lockDigests",
+    "checks",
+    "finalDigest"
+  ],
+  "record": {
+    "schema": "lss-web-v10/run-record/1",
+    "runId": "run-2026-11-07-e9f2b106",
+    "commit": "a780b282b0005969f80b93fa3b476f22ea33d4c6",
+    "mode": "revision",
+    "startedAt": "2026-11-07T03:24:28.413Z",
+    "endedAt": "2026-11-07T03:30:41.418Z",
+    "materialDigest": {
+      "digest": "a9d2ba43f336f008d5a2fbeff7306556fed51b6e6f060715cc77f67095eaae9b",
+      "files": 120
+    },
+    "runnerDigest": "aaee2a2065aebf3b77f6a65582a5dd9723b364a80985e714e9b9f11193cc465e",
+    "configDigest": "8105bbf9c97429975c4b6064bd470d7808ec82ecb841246f818e8ab66c783cf3",
+    "executor": {
+      "class": "local-unattested",
+      "hostSha256": "0fc0acbb5deddba0679bb8dff120dd3c031b7725f61d25ba4c94c17ff3a37f6e",
+      "node": "v22.17.1",
+      "platform": "win32",
+      "arch": "x64",
+      "osRelease": "10.0.26200",
+      "ci": null
+    }
+  },
+  "checks": [
+    {
+      "id": "lint",
+      "steps": [
+        {
+          "exitCode": 0,
+          "durationMs": 16726,
+          "startedAt": "2026-11-07T03:24:28.416Z"
+        }
+      ]
+    },
+    {
+      "id": "typecheck",
+      "steps": [
+        {
+          "exitCode": 0,
+          "durationMs": 4663,
+          "startedAt": "2026-11-07T03:24:45.468Z"
+        },
+        {
+          "exitCode": 0,
+          "durationMs": 7948,
+          "startedAt": "2026-11-07T03:24:50.133Z"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "steps": [
+        {
+          "exitCode": 0,
+          "durationMs": 21220,
+          "startedAt": "2026-11-07T03:24:58.383Z"
+        }
+      ]
+    },
+    {
+      "id": "links",
+      "steps": [
+        {
+          "exitCode": 0,
+          "durationMs": 175,
+          "startedAt": "2026-11-07T03:25:19.903Z"
+        }
+      ]
+    },
+    {
+      "id": "licenses",
+      "steps": [
+        {
+          "exitCode": 1,
+          "durationMs": 126,
+          "startedAt": "2026-11-07T03:25:20.378Z"
+        }
+      ]
+    },
+    {
+      "id": "e2e",
+      "steps": [
+        {
+          "exitCode": 1,
+          "durationMs": 150548,
+          "startedAt": "2026-11-07T03:25:20.835Z"
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "steps": [
+        {
+          "exitCode": 0,
+          "durationMs": 22063,
+          "startedAt": "2026-11-07T03:27:51.842Z"
+        }
+      ]
+    },
+    {
+      "id": "performance",
+      "steps": [
+        {
+          "exitCode": 0,
+          "durationMs": 146994,
+          "startedAt": "2026-11-07T03:28:14.149Z"
+        }
+      ]
+    }
+  ],
+  "e2e": {
+    "stats": {
+      "startTime": "2026-11-07T03:25:24.644Z",
+      "duration": 146603.139,
+      "expected": 96,
+      "skipped": 0,
+      "unexpected": 32,
+      "flaky": 0
+    },
+    "perProject": {
+      "chromium-320": {
+        "total": 16,
+        "passed": 16,
+        "failed": 0
+      },
+      "chromium-390": {
+        "total": 16,
+        "passed": 16,
+        "failed": 0
+      },
+      "chromium-768": {
+        "total": 16,
+        "passed": 16,
+        "failed": 0
+      },
+      "chromium-1440": {
+        "total": 16,
+        "passed": 16,
+        "failed": 0
+      },
+      "firefox-390": {
+        "total": 16,
+        "passed": 0,
+        "failed": 16
+      },
+      "firefox-1440": {
+        "total": 16,
+        "passed": 0,
+        "failed": 16
+      },
+      "webkit-390": {
+        "total": 16,
+        "passed": 16,
+        "failed": 0
+      },
+      "webkit-1440": {
+        "total": 16,
+        "passed": 16,
+        "failed": 0
+      }
+    },
+    "unexpectedByCause": {
+      "firefox-390 :: Error: browserType.launch: Failed to launch the browser process.": 16,
+      "firefox-1440 :: Error: browserType.launch: Failed to launch the browser process.": 16
+    }
+  },
+  "verification": {
+    "runId": "run-2026-11-07-e9f2b106",
+    "global": [],
+    "risk": {
+      "floor": "critical",
+      "declared": "critical",
+      "effective": "critical"
+    },
+    "floors": {
+      "modeFloor": "revision",
+      "riskFloor": "critical"
+    },
+    "gates": {
+      "intake": {
+        "state": "VERIFIED",
+        "kind": "document",
+        "satisfiedAt": "VERIFIED",
+        "reasons": [],
+        "detail": {}
+      },
+      "impact-analysis": {
+        "state": "VERIFIED",
+        "kind": "document",
+        "satisfiedAt": "VERIFIED",
+        "reasons": [],
+        "detail": {}
+      },
+      "implementation": {
+        "state": "VERIFIED",
+        "kind": "document",
+        "satisfiedAt": "VERIFIED",
+        "reasons": [],
+        "detail": {}
+      },
+      "technical-qa": {
+        "state": "BLOCKED",
+        "kind": "auto",
+        "satisfiedAt": "VERIFIED",
+        "reasons": [
+          "CHECK_NOT_VERIFIED: licenses: CHECK_FAILED: licenses paso 0: exit=1 signal=null timeout=false",
+          "CHECK_NOT_VERIFIED: e2e: CHECK_FAILED: e2e paso 0: exit=1 signal=null timeout=false",
+          "CHECK_NOT_VERIFIED: cross-browser: BROWSER_UNAVAILABLE: cross-browser@firefox-1440: [browser] / carga sin errores, con idioma, título y un único h1 (unexpected/failed)",
+          "CHECK_NOT_VERIFIED: performance: BUDGET_EXCEEDED: /@mobile.lcpMs: 3442.50 > 2500"
+        ],
+        "detail": {
+          "provenance": "LOCAL_UNATTESTED",
+          "metrics": {
+            "/@mobile": {
+              "lcpMs": 3442.5028,
+              "cls": 0,
+              "tbtMs": 609,
+              "scriptKB": 155.046875,
+              "imageKB": 0,
+              "totalKB": 284.8125
+            },
+            "/@desktop": {
+              "lcpMs": 688.1297999999999,
+              "cls": 0,
+              "tbtMs": 50.999999999999886,
+              "scriptKB": 155.046875,
+              "imageKB": 0,
+              "totalKB": 284.8125
+            },
+            "/servicios/presencia-digital@mobile": {
+              "lcpMs": 2909.4676499999996,
+              "cls": 0,
+              "tbtMs": 304.9999999999999,
+              "scriptKB": 158.001953125,
+              "imageKB": 0,
+              "totalKB": 282.35546875
+            },
+            "/servicios/presencia-digital@desktop": {
+              "lcpMs": 613.395,
+              "cls": 0,
+              "tbtMs": 45,
+              "scriptKB": 158.001953125,
+              "imageKB": 0,
+              "totalKB": 282.35546875
+            }
+          },
+          "perCheck": {
+            "lint": "OK",
+            "typecheck": "OK",
+            "build": "OK",
+            "links": "OK",
+            "licenses": "FAIL",
+            "browser": "OK",
+            "cross-browser": "BLOCKED_INFRASTRUCTURE",
+            "responsive": "OK",
+            "keyboard": "OK",
+            "reduced-motion": "OK",
+            "ctas-and-forms": "OK",
+            "e2e": "FAIL",
+            "accessibility": "OK",
+            "performance": "FAIL"
+          },
+          "infrastructure": 6,
+          "siteFindings": 8,
+          "manualPending": [
+            {
+              "source": "axe",
+              "url": "/",
+              "viewport": "320",
+              "rule": "color-contrast",
+              "impact": "serious",
+              "nodes": 101
+            },
+            {
+              "source": "axe",
+              "url": "/",
+              "viewport": "1440",
+              "rule": "color-contrast",
+              "impact": "serious",
+              "nodes": 111
+            },
+            {
+              "source": "axe",
+              "url": "/privacidad",
+              "viewport": "1440",
+              "rule": "color-contrast",
+              "impact": "serious",
+              "nodes": 1
+            },
+            {
+              "source": "axe",
+              "url": "/terminos",
+              "viewport": "1440",
+              "rule": "color-contrast",
+              "impact": "serious",
+              "nodes": 1
+            },
+            {
+              "source": "axe",
+              "url": "/servicios/presencia-digital",
+              "viewport": "320",
+              "rule": "color-contrast",
+              "impact": "serious",
+              "nodes": 2
+            },
+            {
+              "source": "axe",
+              "url": "/servicios/presencia-digital",
+              "viewport": "1440",
+              "rule": "color-contrast",
+              "impact": "serious",
+              "nodes": 1
+            }
+          ]
+        }
+      },
+      "independent-review": {
+        "state": "NOT_STARTED",
+        "kind": "review",
+        "satisfiedAt": "APPROVED",
+        "reasons": [
+          "AWAITING_HUMAN_REVIEWS"
+        ],
+        "detail": {
+          "valid": 0,
+          "required": 1,
+          "aiCriticReportedSeparately": {
+            "present": false
+          }
+        }
+      },
+      "owner-acceptance": {
+        "state": "NOT_STARTED",
+        "kind": "approval",
+        "satisfiedAt": "APPROVED",
+        "reasons": [],
+        "detail": {}
+      },
+      "publication-authorization": {
+        "state": "NOT_STARTED",
+        "kind": "approval",
+        "satisfiedAt": "APPROVED",
+        "reasons": [],
+        "detail": {}
+      }
+    },
+    "release": {
+      "technical": "BLOCKED",
+      "artisticReview": "PENDING",
+      "ownerAcceptance": "NOT_STARTED",
+      "publication": "NOT_AUTHORIZED",
+      "authenticity": "NOT_CERTIFIED",
+      "trustIssues": [],
+      "verifierPins": "MISSING",
+      "manualPending": 6,
+      "allGatesSatisfied": false
+    }
+  }
+}

@@ -1,0 +1,14 @@
+inicio 2026-11-07T00:30:11
+Digest: sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+Status: Downloaded newer image for rhysd/actionlint:latest
+docker.io/rhysd/actionlint:latest
+--- versi??n
+1.7.12
+installed by building from source
+built with go1.26.1 compiler for linux/amd64
+--- workflows
+.github\CODEOWNERS
+.github\workflows\ci.yml
+--- actionlint (exit code al final)
+exit actionlint: 0
+fin 2026-11-07T00:30:25

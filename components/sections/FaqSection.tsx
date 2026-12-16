@@ -1,21 +1,19 @@
-import Link from 'next/link';
-import { FAQ_ITEMS, NAV_LINKS } from '@/data/content';
+import { FAQ_ITEMS } from '@/data/content';
 
-/* Sala de lectura 3 · preguntas. Acordeón nativo (details/summary): funciona sin JavaScript y con teclado. */
+/* Preguntas frecuentes con <details> nativo: funciona sin JS y con teclado. El mismo contenido alimenta el FAQPage JSON-LD. */
 export default function FaqSection() {
   return (
-    <section id="preguntas" className="room room-dark" aria-labelledby="h-faq">
-      <div className="wrap faq-wrap">
-        <div>
-          <p className="k"><i aria-hidden="true" />{NAV_LINKS[2].label}</p>
-          <h2 id="h-faq" className="t-room">Antes de escribirnos.</h2>
-          <p className="faq-more"><Link className="link-line" href="/servicios/presencia-digital">Más respuestas antes de contratar</Link></p>
+    <section id="preguntas" className="section" aria-labelledby="preguntas-title">
+      <div className="container faq-grid">
+        <div className="section-head">
+          <p className="eyebrow">Preguntas</p>
+          <h2 id="preguntas-title" className="h2">Antes de escribirnos.</h2>
         </div>
-        <div className="faq-list">
+        <div className="faq">
           {FAQ_ITEMS.map((f) => (
             <details key={f.question}>
-              <summary>{f.question}</summary>
-              <p className="ans">{f.answer}</p>
+              <summary><span>{f.question}</span><i aria-hidden="true" /></summary>
+              <p>{f.answer}</p>
             </details>
           ))}
         </div>

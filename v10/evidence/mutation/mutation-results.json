@@ -1,0 +1,375 @@
+{
+  "schema": "lss-web-v10/mutation-results/1",
+  "generatedAt": "2026-11-07T07:21:25.535Z",
+  "node": "v22.17.1",
+  "platform": "win32",
+  "note": "Adecuación de las pruebas adversariales propias frente a mutaciones del verificador; NO es certificación independiente.",
+  "mutants": 20,
+  "killed": 15,
+  "survived": 5,
+  "errors": 0,
+  "control": "CONTROL_OK",
+  "results": [
+    {
+      "id": "M00",
+      "desc": "CONTROL: cambio idéntico (debe sobrevivir)",
+      "file": "v10/lib/trust.mjs",
+      "killers": [
+        "T00",
+        "T00b",
+        "T02",
+        "T05a",
+        "T06b",
+        "T07b",
+        "T25",
+        "T31"
+      ],
+      "stage1": {
+        "exit": 0,
+        "ms": 125402,
+        "firstFail": null,
+        "tail": "PASS T31 [ataque 12] Skills no sincronizadas y skill V8 descubrible: sync-skills lo detecta (HOME aislado) | ADVERSARIAL: 8/8 pruebas con resultado esperado"
+      },
+      "status": "CONTROL_OK"
+    },
+    {
+      "id": "M01",
+      "desc": "trust: se elimina la separación de funciones constructor/titular",
+      "file": "v10/lib/trust.mjs",
+      "killers": [
+        "T05d"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 20591,
+        "firstFail": "FAIL T05d [ataque 5] Principal que es a la vez constructor y titular invalida las anclas (separación de funciones)      valor: esperado \"NOT_CERTIFIED\", obtenido \"ANCHORS_CONFIGURED\""
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M02",
+      "desc": "trust: se acepta cualquier firma aunque ssh-keygen verify falle",
+      "file": "v10/lib/trust.mjs",
+      "killers": [
+        "T27",
+        "T28",
+        "T29",
+        "T06a"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 68941,
+        "firstFail": "FAIL T29 [ataque 5] Confusión de namespace: firma válida pero hecha para otro propósito (namespace \"git\")      códigos: falta SIGNATURE_INVALID en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M03",
+      "desc": "trust: el constructor puede firmar como titular/revisor",
+      "file": "v10/lib/trust.mjs",
+      "killers": [
+        "T05a",
+        "T05d"
+      ],
+      "stage1": {
+        "exit": 0,
+        "ms": 30047,
+        "firstFail": null,
+        "tail": "PASS T05d [ataque 5] Principal que es a la vez constructor y titular invalida las anclas (separación de funciones) | ADVERSARIAL: 2/2 pruebas con resultado esperado"
+      },
+      "stage2": {
+        "exit": 0,
+        "ms": 725129,
+        "firstFail": null
+      },
+      "status": "SURVIVED"
+    },
+    {
+      "id": "M04",
+      "desc": "trust: no se exige el rol esperado de la firma",
+      "file": "v10/lib/trust.mjs",
+      "killers": [
+        "T04a",
+        "T12",
+        "T17b",
+        "T23",
+        "T05a",
+        "T28"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 38724,
+        "firstFail": "FAIL T05a [ataque 5] Aprobación del titular firmada con la clave del constructor      códigos: falta ROLE_MISSING en [\"APPROVAL_SIGNATURE_REJECTED: SIGNER_IS_BUILDER:builder-t\"]"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M05",
+      "desc": "pins: la deriva respecto a los pins firmados se ignora",
+      "file": "v10/lib/pins.mjs",
+      "killers": [
+        "T22",
+        "T26",
+        "T33",
+        "T37"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 25647,
+        "firstFail": "FAIL T22 [ataque 2 (R-02)] Verificador/configuración modificados después de firmar los pins: publicación bloqueada por DRIFT      códigos: falta VERIFIER_PINS_DRIFT en [\"DEP_INCOMPLETE:owner-acceptance:BLOCKED\",\"DEP_INCOMPLETE:impact-analysis:IN_PROGRESS\",\"DEP"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M06",
+      "desc": "pins: pins sin firma válida se aceptan",
+      "file": "v10/lib/pins.mjs",
+      "killers": [
+        "T22",
+        "T00b",
+        "T26",
+        "T33"
+      ],
+      "stage1": {
+        "exit": 0,
+        "ms": 76844,
+        "firstFail": null,
+        "tail": "PASS T33 [ataque 13] Pruebas de QA debilitadas (Playwright spec modificado) invalidan los pins firmados | ADVERSARIAL: 4/4 pruebas con resultado esperado"
+      },
+      "stage2": {
+        "exit": 0,
+        "ms": 727898,
+        "firstFail": null
+      },
+      "status": "SURVIVED"
+    },
+    {
+      "id": "M07",
+      "desc": "qa-verify: no se detecta QA obsoleto tras cambio de código",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T07b",
+        "T07c"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 26041,
+        "firstFail": "FAIL T07b [ataque 7] Cambio de código tras el QA y la firma: QA obsoleto y aprobación inválida      códigos: falta QA_STALE_AFTER_CODE_CHANGE en [\"DEP_INCOMPLETE:implementation:IN_PROGRESS\"]"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M08",
+      "desc": "qa-verify: no se detecta digest de material falsificado",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T07a",
+        "T14",
+        "T03a"
+      ],
+      "stage1": {
+        "exit": 0,
+        "ms": 57278,
+        "firstFail": null,
+        "tail": "PASS T14 [ataque 14] Manifiesto manipulado: baseCommit, commit, perfil degradado tras la firma, runId | ADVERSARIAL: 3/3 pruebas con resultado esperado"
+      },
+      "stage2": {
+        "exit": 0,
+        "ms": 737651,
+        "firstFail": null
+      },
+      "status": "SURVIVED"
+    },
+    {
+      "id": "M09",
+      "desc": "qa-verify: la cadena de hashes no recalcula el hash de cada registro",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T06b",
+        "T13",
+        "T03b"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 27292,
+        "firstFail": "FAIL T06b [ataque 6] Log alterado con sha256 actualizado en el registro SIN recalcular la cadena      códigos: falta QA_CHAIN_BROKEN en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M10",
+      "desc": "qa-verify: se acepta un comando que no está en qa.config.json",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T02"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 13513,
+        "firstFail": "FAIL T02 [ataque 2] Comando \"echo ok\" en lugar del comando del contrato (cadena y hashes recalculados por el atacante)      códigos: falta COMMAND_NOT_IN_CONFIG en [\"CHECK_NOT_VERIFIED: lint: ARGV_MISMATCH: lint\"]"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M11",
+      "desc": "qa-verify: tolerancia de duración de paso 250 ms → 250 s",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T08"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 43804,
+        "firstFail": "FAIL T08 [ataque 8] Marcas de tiempo alteradas (pasado remoto, futuro, solapamiento, duración inconsistente)      códigos: falta STEP_DURATION_INCONSISTENT en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M12",
+      "desc": "qa-verify: se permite un registro de QA fechado en el futuro",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T08"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 24873,
+        "firstFail": "FAIL T08 [ataque 8] Marcas de tiempo alteradas (pasado remoto, futuro, solapamiento, duración inconsistente)      códigos: falta QA_TIME_IN_FUTURE en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M13",
+      "desc": "qa-eval: no se verifica el hash del log de cada paso",
+      "file": "v10/lib/qa-eval.mjs",
+      "killers": [
+        "T06b",
+        "T13"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 21348,
+        "firstFail": "FAIL T13 [ataque 13] Evidencia modificada después de generarse: log, artefacto declarado e implementation.json      códigos: falta LOG_HASH_MISMATCH en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M14",
+      "desc": "qa-eval: las pruebas omitidas (skipped) no invalidan",
+      "file": "v10/lib/qa-eval.mjs",
+      "killers": [
+        "T36",
+        "T10"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 14174,
+        "firstFail": "FAIL T36 [ataque 16] Pruebas omitidas (test.skip) para «arreglar» un fallo de navegador no pueden contar como aprobadas      códigos: falta PLAYWRIGHT_SKIPPED en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M15",
+      "desc": "qa-eval: los presupuestos de Lighthouse no se aplican",
+      "file": "v10/lib/qa-eval.mjs",
+      "killers": [
+        "T09",
+        "T10"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 5972,
+        "firstFail": "FAIL T09 [ataque 9] Métricas NaN / undefined / null / cadenas en Lighthouse, axe y Playwright      códigos: falta BUDGET_EXCEEDED en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M16",
+      "desc": "qa-eval: las violaciones de axe se ignoran",
+      "file": "v10/lib/qa-eval.mjs",
+      "killers": [
+        "T34",
+        "T09",
+        "T10"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 14927,
+        "firstFail": "FAIL T34 [ataque 14] axe «incomplete» (contraste que axe no pudo decidir) no se presenta como aprobado: queda como pendiente humano      códigos: falta AXE_VIOLATION en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M17",
+      "desc": "derive: la publicación siempre figura como AUTORIZADA",
+      "file": "v10/lib/derive.mjs",
+      "killers": [
+        "T00b",
+        "T05c",
+        "T24b",
+        "T22"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 19357,
+        "firstFail": "FAIL T00b [ataque —] Sin excepción firmada, la procedencia LOCAL no basta para publicar      publicación: esperado \"NOT_AUTHORIZED\", obtenido \"AUTHORIZED\""
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M18",
+      "desc": "qa-verify: un árbol de trabajo sucio no invalida el QA",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T16b"
+      ],
+      "stage1": {
+        "exit": 0,
+        "ms": 11401,
+        "firstFail": null,
+        "tail": "PASS T16b [ataque —] Cambio material sin confirmar SÍ bloquea runner y verificador | ADVERSARIAL: 1/1 pruebas con resultado esperado"
+      },
+      "stage2": {
+        "exit": 0,
+        "ms": 742451,
+        "firstFail": null
+      },
+      "status": "SURVIVED"
+    },
+    {
+      "id": "M19",
+      "desc": "qa-verify: no se exige atestación de CI cuando se requiere",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T24b",
+        "T25"
+      ],
+      "stage1": {
+        "exit": 0,
+        "ms": 70006,
+        "firstFail": null,
+        "tail": "PASS T25 [ataque —] CLI verify-run: código de salida refleja la capa exigida (legítimo=0, sin firmas=1) | ADVERSARIAL: 2/2 pruebas con resultado esperado"
+      },
+      "stage2": {
+        "exit": 0,
+        "ms": 646235,
+        "firstFail": null
+      },
+      "status": "SURVIVED"
+    },
+    {
+      "id": "M20",
+      "desc": "qa-verify: no se detecta un QA anterior a la existencia del commit",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T08"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 14003,
+        "firstFail": "FAIL T08 [ataque 8] Marcas de tiempo alteradas (pasado remoto, futuro, solapamiento, duración inconsistente)      códigos: falta QA_BEFORE_COMMIT_EXISTED en [\"QA_TOO_OLD: >72h\"]"
+      },
+      "status": "KILLED"
+    }
+  ]
+}

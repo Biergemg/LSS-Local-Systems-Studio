@@ -1,62 +1,11 @@
-# AI Workflow Log — lss-web
+# LSS WEB V10 — log operativo
 
-> Audit trail para sesiones de desarrollo asistido por IA. Los agentes escriben
-> en este archivo cuando ocurren eventos. Los humanos lo leen para auditoría,
-> calibración y retrospectivas.
->
-> Formato: `[YYYY-MM-DDThh:mmZ] [event_type] [mode] [detail]`
+## 2026-11-06 — instalación del sistema
+Se crea la skill `lss-web-v10`, el contrato de fases, módulos y scripts. Los expedientes anteriores se retiran de la ruta operativa y se preservan fuera del repositorio (hashes verificados).
 
----
+## 2026-11-06 — remediación tras auditoría independiente (10.1.0)
+Rama `feat/lss-web-v10-hardening-20261106`. Se reemplaza el verificador por un runner canónico que registra hechos y un verificador que deriva estados desde la evidencia; contrato sin claves decorativas; firmas SSH humanas para aprobaciones y revisiones; anclas y pins leídos de la base protegida; pisos de modo y riesgo calculados del diff; QA con Playwright, axe-core y Lighthouse (lockfile aislado en `v10/qa/`); módulos de conocimiento profundos; rúbrica y protocolo de benchmark. Evidencia cruda: `v10/evidence/`. Límites: `v10/docs/TRUST-MODEL.md` y `v10/docs/RISKS.md`.
+**No se declara certificación estética, posición internacional ni QA de campo.**
 
-## Session Log
-
-```
-2026-04-25T00:00:00Z session_start [standard] agent=claude-code contract_version=none memory=engram
-2026-04-25T00:00:00Z skill_install [standard] advanced-ai-dev-skill v0.9.0→v1.0.0
-2026-04-25T00:00:00Z contract_create [standard] CLAUDE.md contract_version=1 baseline_warnings=1
-2026-04-25T00:00:00Z agents_update [standard] AGENTS.md — fases SDD añadidas, nextjs-agent-rules preservadas
-2026-04-25T00:00:00Z hook_install [standard] .git/hooks/pre-commit — context rolling
-2026-04-25T00:00:00Z artifacts_create [standard] HANDOVER.md, AI-WORKFLOW.md, tooling-compatibility.md, ai-risk-register.md, ai-eval-rubric.md, .ai-context/session-context.md
-2026-04-25T00:00:00Z settings_update [standard] ~/.claude/settings.json — hooks SessionStart+PreCompact añadidos
-2026-04-25T00:00:00Z session_close [standard] phase=init handover=created
-```
-
----
-
-## Architectural Decision Log
-
-### 2026-04-25 — Skill advanced-ai-dev-skill v1.0.0 como protocolo base
-
-**Context:** El proyecto lss-web no tenía contrato de agente ni protocolo de verificación.
-**Decision:** Instalar advanced-ai-dev-skill v1.0.0 y crear todos sus artefactos.
-**Evidence:** package.json leído, lint ejecutado (1 error preexistente), Engram ya instalado.
-**Alternatives rejected:** mantener solo CLAUDE.md mínimo — rechazado por falta de gates y memory protocol.
-**Mode:** standard
-
----
-
-## Gate Results Summary
-
-| Date | Gate | Mode | Result | Task | Notes |
-|------|------|------|--------|------|-------|
-| 2026-04-25 | — | standard | N/A | Inicialización skill | No se escribió código en esta sesión |
-
----
-
-## Override Log
-
-_(ninguno registrado)_
-
----
-
-## MCP Server Registry
-
-| Server | Version | Verified | Checklist | Notes |
-|--------|---------|----------|-----------|-------|
-| engram | latest | 2026-04-25 | Passed | stdio MCP, memory persistente entre sesiones |
-
----
-
-## Calibration Notes
-
-_(pendiente — completar tras primera fase de desarrollo con gates activos)_
+## Regla de registro
+Anotar para cada fase fecha, commit, ejecutor, comando, exit code, archivo de evidencia, decisión humana y estado. No inventar invocaciones ni resúmenes. Los resultados del QA los emite `verify-run.mjs` a partir de datos crudos, no el agente.

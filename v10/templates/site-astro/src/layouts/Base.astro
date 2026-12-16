@@ -1,0 +1,22 @@
+---
+import project from '../../v10/project.json';
+import '../styles/global.css';
+interface Props { title?: string; description?: string }
+const { title = project.name, description = 'Sitio en construcción.' } = Astro.props;
+---
+<!doctype html>
+<html lang={project.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <slot name="head" />
+    {/* Mientras sea un prototipo privado no se indexa. `indexable` solo cambia en la autorización de publicación. */}
+    {!project.indexable && <meta name="robots" content="noindex, nofollow" />}
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <slot />
+  </body>
+</html>
