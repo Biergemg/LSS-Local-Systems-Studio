@@ -25,6 +25,12 @@ const mk = (o) => { const f = makeFixture(o); fixtures.push(f); return f; };
 // V10_ONLY="T01,T12" ejecuta solo esas pruebas; V10_FAILFAST=1 termina con código 1 en el primer fallo. Ambos modos NO escriben adversarial-results.json.
 const ONLY = process.env.V10_ONLY ? new Set(process.env.V10_ONLY.split(',').map((s) => s.trim())) : null;
 const FAILFAST = process.env.V10_FAILFAST === '1';
+// Aislamiento del entorno de CI (defecto reproducido en GitHub Actions, PR de la landing de LSS, 2026-12-16): las pruebas simulan ejecuciones
+// LOCALES, pero heredaban GITHUB_ACTIONS=true del ejecutor real; run-qa declaraba «ci-github» sin atestación y los controles legítimos
+// (T00, T05c, T17a, T25, T40, T44, T53) daban NOT_AUTHORIZED solo en CI. El verificador era correcto; la prueba no estaba aislada.
+// La suplantación de CI se prueba aparte, de forma explícita (T24a/b). Regresión: T69.
+const HOST_CI_ENV = Object.keys(process.env).filter((k) => k === 'CI' || k.startsWith('GITHUB_'));
+for (const k of HOST_CI_ENV) delete process.env[k];
 async function t(id, attack, title, boundary, fn) {
   if (ONLY && !ONLY.has(id)) return;
   const t0 = Date.now();
@@ -769,6 +775,13 @@ await t('T62', 'exploracion', 'Keyframes no citados en concepts.md o PNG falso/d
   const { d } = explorationRun(); const F = new Findings(); validateCreativeExploration(d, 'sin citas', EXPL, F);
   writeFileSync(join(d, 'exploration', 'keyframes', 'kf-a-hero-1440.png'), Buffer.from('no soy png')); const F2 = new Findings(); validateCreativeExploration(d, 'sin citas', EXPL, F2); rmSync(d, { recursive: true, force: true });
   if (!F.has('EXPLORATION_KEYFRAME_NOT_CITED')) throw new Error('no exigió cita'); if (!F2.has('EXPLORATION_KEYFRAME_NOT_VALID_PNG')) throw new Error('aceptó PNG falso'); return 'bloqueado';
+});
+await t('T69', 'aislamiento-ci', 'Ejecutada dentro de GitHub Actions, la suite no hereda GITHUB_ACTIONS/CI: el runner simulado registra procedencia LOCAL, no «ci-github»', 'aislamiento', () => {
+  const r = _sp(process.execPath, ['-e', 'console.log(JSON.stringify({ gh: process.env.GITHUB_ACTIONS ?? null, ci: process.env.CI ?? null }))'], { encoding: 'utf8' });
+  const seen = JSON.parse(r.stdout.trim()); eq(seen.gh, null, 'GITHUB_ACTIONS en el proceso hijo'); eq(seen.ci, null, 'CI en el proceso hijo');
+  const src = readFileSync(join(REAL, 'v10', 'scripts', 'run-qa.mjs'), 'utf8');
+  if (!/process\.env\.GITHUB_ACTIONS === 'true'[\s\S]{0,200}'ci-github' : 'local-unattested'/.test(src)) throw new Error('run-qa ya no decide la procedencia por GITHUB_ACTIONS: revisar este aislamiento');
+  return HOST_CI_ENV.length ? `aislado (${HOST_CI_ENV.length} variables del ejecutor retiradas)` : 'aislado (sin variables de CI en el anfitrión)';
 });
 
 for (const f of fixtures) f.cleanup();
