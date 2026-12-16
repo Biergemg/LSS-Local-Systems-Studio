@@ -52,13 +52,21 @@ export const HERO = {
   audience: 'Para clínicas, consultorios y servicios profesionales que trabajan por cita o cotización.',
   ctaPrimary: 'Pedir mi diagnóstico',
   ctaSecondary: 'Ver qué incluye',
-  note: 'Diagnóstico sin costo por WhatsApp: tres observaciones sobre cómo te ven hoy.',
-  flow: [
-    { n: '01', k: 'Google', v: 'Te encuentran' },
-    { n: '02', k: 'Tu sitio', v: 'Te entienden' },
-    { n: '03', k: 'WhatsApp', v: 'Te escriben' },
+  note: 'Diagnóstico sin costo: te buscamos, abrimos tu sitio y te escribimos como un cliente nuevo, y te decimos qué vimos.',
+};
+
+/* Muestra del recorrido en la portada: lo que ve un cliente nuevo en cada paso. Es ilustrativa y genérica
+   («Tu negocio», «tu servicio»): no representa a ningún cliente real. */
+export const DEMO = {
+  label: 'Así te ve un cliente nuevo',
+  query: 'tu servicio en tu ciudad',
+  business: 'Tu negocio',
+  message: 'Hola, vi tu sitio. Quiero una cita para: ',
+  steps: [
+    { n: '01', k: 'Google', v: 'Te encuentran', caption: 'Tu perfil de Google con los mismos datos que tu sitio: servicios, horario y contacto.' },
+    { n: '02', k: 'Tu sitio', v: 'Te entienden', caption: 'Una página que dice qué haces, a quién atiendes y cómo empezar, pensada para el celular.' },
+    { n: '03', k: 'WhatsApp', v: 'Te escriben', caption: 'Un botón que abre tu WhatsApp con el primer mensaje ya escrito. Lo contestas tú.' },
   ],
-  flowEnd: 'Conversación contigo',
 };
 
 export const PROBLEM = {
@@ -101,7 +109,7 @@ export const PROCESS = {
   eyebrow: 'Proceso',
   title: 'Cuatro pasos, sin juntas largas.',
   steps: [
-    { title: 'Pides tu diagnóstico', text: 'Escribes DIAGNÓSTICO por WhatsApp y nos cuentas de tu negocio. Te enviamos tres observaciones sobre cómo te encuentran, te entienden y te contactan.' },
+    { title: 'Pides tu diagnóstico', text: 'Escribes DIAGNÓSTICO por WhatsApp. Te buscamos, abrimos tu sitio y te escribimos como un cliente nuevo, y te mandamos lo que vimos en cada prueba.' },
     { title: 'Te enviamos una propuesta', text: 'Qué incluye, cuánto cuesta y en qué tiempos, por escrito.' },
     { title: 'Lo construimos y lo revisas', text: 'Ves tu sitio en un enlace privado y nos mandas tus ajustes en una sola ronda.' },
     { title: 'Lo entregamos', text: 'Pruebas el camino completo desde tu teléfono: buscar, entrar y escribir. Todo queda a tu nombre.' },
@@ -116,7 +124,13 @@ export const PROCESS = {
 export const CTA_SECTION = {
   eyebrow: 'Diagnóstico',
   title: 'Que el primer contacto esté a la altura de tu trabajo.',
-  description: 'Escribe DIAGNÓSTICO por WhatsApp y respóndenos tres preguntas. Te enviamos tres observaciones sobre cómo te encuentran, te entienden y te contactan, sin costo.',
+  description: 'Hacemos tres pruebas como si fuéramos un cliente nuevo y te mandamos por WhatsApp lo que vimos en cada una, con capturas, y qué corregiríamos primero. Sin costo y sin compromiso.',
+  tests: [
+    { n: '01', t: 'Te buscamos en Google', d: 'Tu servicio y tu ciudad, desde un celular. Vemos si apareces y con qué datos.' },
+    { n: '02', t: 'Abrimos tu sitio', d: 'O tu Instagram si no tienes sitio. Vemos si en segundos se entiende qué haces y cómo empezar.' },
+    { n: '03', t: 'Intentamos escribirte', d: 'Vemos si contactarte es un solo paso y si el primer mensaje es claro.' },
+  ],
+  howto: 'Para pedirlo, escribe DIAGNÓSTICO por WhatsApp con el nombre de tu negocio y tu ciudad.',
   submit: 'Pedir mi diagnóstico',
   micro: ['WhatsApp abre una conversación con LSS.', CLAIMS.quota.published].filter(Boolean).join(' '),
 };
@@ -124,7 +138,7 @@ export const CTA_SECTION = {
 export const FAQ_ITEMS: FaqItem[] = [
   { question: '¿Esto me trae clientes nuevos?', answer: 'No compramos ni prometemos tráfico. Dejamos listo lo que hace que, cuando alguien que no te conoce te busca, te encuentre, entienda qué haces y pueda escribirte. Lo demás depende de tu oferta, tu reputación y tu mercado.' },
   { question: '¿Incluye un chatbot?', answer: 'No. Conectamos tu WhatsApp con botones y un mensaje inicial que ordena la conversación; las respuestas las das tú o tu equipo.' },
-  { question: '¿Qué recibo en el diagnóstico?', answer: 'Tres observaciones por escrito sobre cómo te encuentran, cómo te entienden y cómo te contactan, con el principal freno y un siguiente paso sugerido. Revisamos información pública y lo que nos compartas; es sin costo y no obliga a nada.' },
+  { question: '¿Qué recibo en el diagnóstico?', answer: 'Hacemos tres pruebas como un cliente nuevo: te buscamos en Google, abrimos tu sitio o tu Instagram en el celular e intentamos escribirte. Te mandamos por WhatsApp lo que vimos en cada una, con capturas, y qué corregiríamos primero. Solo usamos lo que es público y lo que nos compartas; es sin costo y no obliga a nada.' },
   { question: '¿Qué incluye y cuánto cuesta?', answer: 'Tu sitio con tus servicios, la preparación para buscadores, tu perfil de Google con los mismos datos que tu sitio cuando es elegible, el contacto por WhatsApp y la publicación. El precio y los tiempos llegan por escrito en tu propuesta, antes de pagar nada.' },
   { question: '¿Y si ya tengo página o uso una agenda?', answer: 'Trabajamos con lo que tienes. Si tu página sirve, te decimos qué corregir en lugar de rehacerla. Si usas una agenda, tu sitio lleva un botón hacia ella.' },
   { question: '¿Qué tengo que hacer yo y cuánto tarda?', answer: 'Contarnos de tu negocio, enviarnos fotos, servicios y horarios, darnos acceso a tu perfil de Google y juntar tus ajustes en una sola ronda. El calendario va en tu propuesta y empieza a contar cuando recibimos tu anticipo y tu material completo.' },

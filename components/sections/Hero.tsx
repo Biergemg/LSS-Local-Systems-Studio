@@ -1,8 +1,7 @@
 import { CONTACT, HERO } from '@/data/content';
+import HeroDemo from '@/components/ui/HeroDemo';
 
-/* Portada: mensaje a la izquierda y, a la derecha, el recorrido Google -> sitio -> WhatsApp como diagrama.
-   La única animación de la página es el trazo verde que recorre el diagrama una vez al cargar (CSS, sin JS);
-   con movimiento reducido el trazo aparece completo. */
+/* Portada: mensaje a la izquierda (7 columnas) y, a la derecha, la muestra del recorrido de un cliente nuevo (HeroDemo). */
 export default function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
@@ -18,18 +17,7 @@ export default function Hero() {
           </div>
           <p className="small">{HERO.note}</p>
         </div>
-        <ol className="flow" aria-label="Recorrido de un cliente nuevo">
-          {HERO.flow.map((s, i) => (
-            <li className="flow-node" key={s.n} style={{ '--i': i } as React.CSSProperties}>
-              <span className="flow-n">{s.n}</span>
-              <span className="flow-k">{s.k}</span>
-              <span className="flow-v">{s.v}</span>
-            </li>
-          ))}
-          <li className="flow-end" style={{ '--i': HERO.flow.length } as React.CSSProperties}>
-            <span className="flow-k">{HERO.flowEnd}</span>
-          </li>
-        </ol>
+        <HeroDemo />
       </div>
     </section>
   );
