@@ -10,7 +10,7 @@ export const organizationSchema = {
   name: SITE.name,
   alternateName: 'LSS',
   description:
-    'Sitio web, ficha de Google, WhatsApp y agenda para clínicas y negocios que atienden por cita. Servicio a distancia, en español, desde México.',
+    'Sitio web, presencia en Google y contacto por WhatsApp para clínicas y negocios que atienden por cita. Servicio a distancia, en español, desde México.',
   url: SITE.url,
   logo: `${SITE.url}/logo.png`,
   image: `${SITE.url}/og-image.png`,

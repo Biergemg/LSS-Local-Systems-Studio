@@ -1,31 +1,26 @@
-import { SERVICE as S, CONTACT, NAV_LINKS, waLink } from '@/data/content';
+import { CONTACT, INCLUDES } from '@/data/content';
 
-/* Sala de lectura 1 · qué incluye. Textos y destinos de WhatsApp del sitio oficial. */
+/* Qué incluye: cinco partes de la oferta raíz, como filas numeradas sobre la retícula de 12 columnas. */
 export default function ServiceSection() {
   return (
-    <section id="servicio" className="room room-dark" aria-labelledby="h-servicio">
-      <div className="wrap">
-        <p className="k"><i aria-hidden="true" />{NAV_LINKS[0].label}</p>
-        <h2 id="h-servicio" className="t-room">{S.title}</h2>
-        <ol className="svc">
-          {S.items.map((i) => (
-            <li className="svc-row" key={i.n}>
-              <span className="svc-n" aria-hidden="true">{i.n}</span>
-              <h3>{i.t}</h3>
-              <p>{i.d}</p>
-              <a
-                className="svc-cta"
-                aria-label={`${S.rowCta}: ${i.t}`}
-                href={waLink(`DIAGNÓSTICO. Me interesa: ${i.t}. Nombre: ___ | Ciudad: ___ | Tipo de negocio: ___ | Mi Google o Instagram: ___`)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >{S.rowCta} <i aria-hidden="true">→</i></a>
+    <section id="incluye" className="section" aria-labelledby="incluye-title">
+      <div className="container">
+        <div className="section-head">
+          <p className="eyebrow">{INCLUDES.eyebrow}</p>
+          <h2 id="incluye-title" className="h2">{INCLUDES.title}</h2>
+        </div>
+        <ol className="rows">
+          {INCLUDES.items.map((it) => (
+            <li className="row" key={it.n}>
+              <span className="idx">{it.n}</span>
+              <h3 className="h3">{it.t}</h3>
+              <p>{it.d}</p>
             </li>
           ))}
         </ol>
-        <div className="room-foot">
-          <p className="note">{S.note}</p>
-          <p data-hide-wa><a className="btn btn-primary" href={CONTACT.whatsappUrl} target="_blank" rel="noopener noreferrer">{S.cta}</a></p>
+        <div className="section-foot">
+          <p className="note">{INCLUDES.note}</p>
+          <a className="btn btn-primary" href={CONTACT.whatsappUrl} target="_blank" rel="noopener noreferrer">{INCLUDES.cta}</a>
         </div>
       </div>
     </section>

@@ -74,7 +74,7 @@ export default function DigitalPresencePage() {
             <p className="service-area">Trabajo a distancia y en español · México y otros países.</p>
             <div className="service-cta">
               <a className="btn btn-primary" href={CONTACT.whatsappUrl} target="_blank" rel="noopener noreferrer">Pedir mi diagnóstico</a>
-              <Link className="link-line" href="/#servicio">Ver qué recibes</Link>
+              <Link className="link-line" href="/#incluye">Ver qué recibes</Link>
             </div>
           </div>
         </section>

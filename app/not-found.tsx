@@ -19,7 +19,7 @@ export default function NotFound() {
           <h1 className="display" style={{ marginTop: 28 }}>Esta página no existe o cambió de lugar.</h1>
           <p className="lede">Revisa que la dirección esté bien escrita o regresa al inicio para encontrar lo que buscabas.</p>
           <nav aria-label="Salidas desde la página no encontrada" className="legal-switch">
-            <Link href="/#servicio">Qué incluye</Link>
+            <Link href="/#incluye">Qué incluye</Link>
             <Link href="/servicios/presencia-digital">Web, Google y WhatsApp</Link>
           </nav>
           <p style={{ marginTop: 48 }}><Link className="btn btn-primary" href="/">Volver al inicio</Link></p>

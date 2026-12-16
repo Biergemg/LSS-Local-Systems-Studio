@@ -1,18 +1,18 @@
 import type { ContactInfo, FaqItem, NavLink } from '@/types';
 import { CLAIMS } from '@/data/claims';
 
-/* Copy de la landing de LSS: «Primera Cita Resuelta» para clínicas y negocios que atienden por cita.
-   Embudo de aplicación corta: atracción → problema (Google, WhatsApp, agenda) → qué incluye → proceso → diagnóstico por WhatsApp → propuesta por escrito.
-   Fuente de verdad: LSS_OFERTA_RAIZ_PRIMERA_CITA_RESUELTA (documento interno, fuera del repositorio).
-   Sin precios, garantías ni casos publicados; sin ejemplos ficticios. */
+/* Copy de la landing de LSS (V10 10.4.2, 2026-12-16). Oferta elegida por el titular: sitio + Google + WhatsApp, sin chatbot.
+   Estructura del manual de marca: problema real -> mecanismo LSS -> lo que recibes (sin promesas de resultados).
+   Fuente de verdad: LSS_OFERTA_RAIZ_PRIMERA_CITA_RESUELTA (documento interno, fuera del repositorio) y data/claims.ts.
+   Sin precios, garantías de posición o clientes, casos, testimonios ni ejemplos ficticios. */
 
 export const SITE = {
-  name: 'LSS — Local Systems Studio',
+  name: 'LSS - Local Systems Studio',
   shortName: 'LSS',
   url: 'https://www.lsslocalsystemsstudio.com',
-  title: 'LSS | Sitio, Google y agenda para clínicas y negocios por cita',
+  title: 'LSS | Sitio web, Google y WhatsApp para negocios que atienden por cita',
   description:
-    'Revisamos cómo te encuentra, te entiende y te contacta quien aún no te conoce, y lo dejamos listo: sitio, ficha de Google, agenda y correo. Diagnóstico sin costo.',
+    'Hacemos tu sitio, lo preparamos para Google y lo conectamos a tu WhatsApp: que te encuentren, te entiendan y te escriban. Diagnóstico sin costo.',
 };
 
 const WA_NUMBER = '528333263389';
@@ -37,57 +37,74 @@ export const SOCIALS = [
 ];
 
 export const NAV_LINKS: NavLink[] = [
-  { href: '#servicio', label: 'Qué incluye' },
-  { href: '#proceso', label: 'Cómo trabajamos' },
+  { href: '#sistema', label: 'Cómo funciona' },
+  { href: '#incluye', label: 'Qué incluye' },
+  { href: '#proceso', label: 'Proceso' },
   { href: '#preguntas', label: 'Preguntas' },
 ];
 
 export const NAV_CTA = 'Pedir diagnóstico';
 
 export const HERO = {
-  pre: 'Que te encuentren,',
-  em: 'te entiendan',
-  post: 'y puedan agendar.',
-  body: 'Revisamos cómo te encuentra, te entiende y te contacta quien aún no te conoce, y lo dejamos listo: sitio, ficha de Google, WhatsApp, agenda y correo, a tu nombre.',
+  eyebrow: 'Sitio web · Google · WhatsApp',
+  title: 'Que te encuentren, te entiendan y puedan agendar.',
+  body: 'Hacemos tu sitio, lo preparamos para que Google lo muestre bien y lo conectamos a tu WhatsApp. Quien te busca por primera vez ve tus servicios, entiende cómo empezar y te escribe con un mensaje listo.',
+  audience: 'Para clínicas, consultorios y servicios profesionales que trabajan por cita o cotización.',
   ctaPrimary: 'Pedir mi diagnóstico',
-  ctaSecondary: 'Cómo trabajamos',
-  ticks: ['Diagnóstico sin costo', 'Respuesta por WhatsApp', 'Sin compromiso'],
-  ticker: ['Te encuentran', 'Te entienden', 'Te escriben', 'Agendan'],
+  ctaSecondary: 'Ver qué incluye',
+  note: 'Diagnóstico sin costo por WhatsApp: tres observaciones sobre cómo te ven hoy.',
+  flow: [
+    { n: '01', k: 'Google', v: 'Te encuentran' },
+    { n: '02', k: 'Tu sitio', v: 'Te entienden' },
+    { n: '03', k: 'WhatsApp', v: 'Te escriben' },
+  ],
+  flowEnd: 'Conversación contigo',
 };
 
-export const STATEMENT = {
-  pre: 'Antes de escribirte,',
-  em: 'te buscan.',
-  post: 'Lo que encuentran decide si te escriben.',
-  side: 'Una persona que no te conoce busca tu servicio en Google, compara y decide en segundos. Revisamos y dejamos listo lo que encuentra: tu ficha, tu sitio, tu WhatsApp y tu agenda.',
+export const PROBLEM = {
+  eyebrow: 'El problema',
+  title: 'Te buscan antes de escribirte.',
+  body: 'Quien no te conoce busca tu servicio, compara en segundos y decide con lo que encuentra. Ahí se define si te escribe a ti o a alguien más.',
+  points: [
+    { k: 'En Google', d: 'Datos incompletos o distintos a los de tu sitio: horarios, dirección, teléfono.' },
+    { k: 'En tu página', d: 'No queda claro qué haces, a quién atiendes ni cómo empezar. O solo existe tu Instagram.' },
+    { k: 'En el contacto', d: 'Escribirte cuesta trabajo: un número suelto, sin mensaje y sin saber qué preguntar.' },
+  ],
+};
+
+export const FLOW = {
+  eyebrow: 'Cómo funciona',
+  title: 'Un solo camino: de la búsqueda al mensaje.',
   steps: [
-    { t: 'Te encuentran', d: '¿Tu ficha de Google y tu sitio aparecen con servicios, horarios y contacto claros?' },
-    { t: 'Te entienden', d: '¿En segundos se entiende qué haces y por qué elegirte?' },
-    { t: 'Te escriben', d: '¿Escribir o agendar es un solo paso, sin vueltas?' },
+    { n: '01', k: 'Google', t: 'Te encuentran', d: 'Preparamos tu sitio para buscadores y, si tu negocio es elegible, dejamos tu perfil de Google con los mismos datos que tu sitio.' },
+    { n: '02', k: 'Tu sitio', t: 'Te entienden', d: 'Una página que explica tus servicios, a quién atiendes y cómo empezar, hecha primero para el celular.' },
+    { n: '03', k: 'WhatsApp', t: 'Te escriben', d: CLAIMS.calendar.published },
   ],
+  note: 'Sin chatbot. La conversación la llevas tú o tu equipo, y el primer mensaje ya dice quién escribe y qué busca.',
 };
 
-export const SERVICE = {
-  title: 'Un sistema, de la búsqueda al mensaje.',
+export const INCLUDES = {
+  eyebrow: 'Qué incluye',
+  title: 'Cinco partes, entregadas y probadas.',
   items: [
-    { n: '01', t: 'Tu sitio web', d: 'Un sitio con identidad propia, a la medida de tu negocio y pensado primero para el celular, con tus textos explicados con claridad y en tu tono.' },
-    { n: '02', t: 'Página de tu servicio principal', d: 'Una página aparte, en su propio subdominio, para el servicio que elijas, lista para compartir en tus redes y llevar a quien te busca justo a eso.' },
-    { n: '03', t: 'Google coherente', d: 'Tu ficha de Google y tu contacto directo, alineados con tu sitio desde el primer vistazo.' },
-    { n: '04', t: 'WhatsApp y agenda listos', d: CLAIMS.calendar.published },
-    { n: '05', t: 'Tu dirección web, hospedaje y correo', d: 'Tu dominio, el hospedaje administrado por LSS y tu correo profesional, para que todo funcione desde el primer día.' },
+    { n: '01', t: 'Tu sitio y tus servicios', d: 'Tu sitio con tus servicios explicados con claridad y en tu tono, hecho primero para el celular.' },
+    { n: '02', t: 'Preparación para buscadores', d: 'Títulos, descripciones y estructura para que Google entienda qué haces y dónde atiendes.' },
+    { n: '03', t: 'Información coherente en Google', d: 'Tu perfil de negocio en Google, el que aparece en Maps, con los mismos datos que tu sitio, cuando tu negocio es elegible y nos das acceso.' },
+    { n: '04', t: 'Contacto que funciona', d: 'Botones de WhatsApp con un mensaje inicial en cada parte del sitio, y un botón a tu agenda si ya usas una.' },
+    { n: '05', t: 'Publicación y entrega', d: 'Lo publicamos con tu aprobación, probamos el camino completo en celular y computadora, y todo queda a tu nombre.' },
   ],
-  note: 'Una landing de una página o un sitio de varias, según lo que tu negocio necesite. Alcance, inversión, vigencia y renovación van por escrito en tu propuesta.',
+  note: 'No prometemos posiciones en Google ni clientes. Alcance, inversión y tiempos van por escrito en tu propuesta.',
   cta: 'Pedir mi diagnóstico',
-  rowCta: 'Pedir diagnóstico',
 };
 
 export const PROCESS = {
+  eyebrow: 'Proceso',
   title: 'Cuatro pasos, sin juntas largas.',
   steps: [
-    { title: 'Pides tu diagnóstico', text: 'Escribes DIAGNÓSTICO por WhatsApp y nos cuentas de tu negocio. Te enviamos tres hallazgos sobre cómo te encuentran, te entienden y te contactan.' },
+    { title: 'Pides tu diagnóstico', text: 'Escribes DIAGNÓSTICO por WhatsApp y nos cuentas de tu negocio. Te enviamos tres observaciones sobre cómo te encuentran, te entienden y te contactan.' },
     { title: 'Te enviamos una propuesta', text: 'Qué incluye, cuánto cuesta y en qué tiempos, por escrito.' },
-    { title: 'Lo construimos y lo ves', text: 'Revisas tu sitio en un enlace privado y nos mandas tus ajustes en una sola ronda.' },
-    { title: 'Lo entregamos', text: 'Lo abres en tu teléfono, pruebas el camino completo —buscar, escribir, agendar— y recibes todo a tu nombre.' },
+    { title: 'Lo construimos y lo revisas', text: 'Ves tu sitio en un enlace privado y nos mandas tus ajustes en una sola ronda.' },
+    { title: 'Lo entregamos', text: 'Pruebas el camino completo desde tu teléfono: buscar, entrar y escribir. Todo queda a tu nombre.' },
   ],
   assurances: [
     'Tu dominio y tus cuentas quedan a tu nombre.',
@@ -97,21 +114,23 @@ export const PROCESS = {
 };
 
 export const CTA_SECTION = {
-  title: 'Pide tu diagnóstico.',
-  description: 'Escribe DIAGNÓSTICO por WhatsApp y respóndenos tres preguntas. Te enviamos tres hallazgos sobre cómo te encuentran, te entienden y te contactan, sin costo.',
+  eyebrow: 'Diagnóstico',
+  title: 'Que el primer contacto esté a la altura de tu trabajo.',
+  description: 'Escribe DIAGNÓSTICO por WhatsApp y respóndenos tres preguntas. Te enviamos tres observaciones sobre cómo te encuentran, te entienden y te contactan, sin costo.',
   submit: 'Pedir mi diagnóstico',
-  micro: ['WhatsApp abre una conversación con LSS; respondemos personalmente.', CLAIMS.quota.published].filter(Boolean).join(' '),
+  micro: ['WhatsApp abre una conversación con LSS.', CLAIMS.quota.published].filter(Boolean).join(' '),
 };
 
 export const FAQ_ITEMS: FaqItem[] = [
-  { question: '¿Esto me trae pacientes nuevos?', answer: 'No compramos ni prometemos tráfico. Dejamos listo lo que hace que, cuando alguien que no te conoce te busca, te encuentre, entienda qué haces y pueda escribirte o agendar. Lo demás depende de tu oferta, tu reputación y tu mercado.' },
-  { question: '¿Qué recibo en el diagnóstico?', answer: 'Tres hallazgos por escrito sobre cómo te encuentran, cómo te entienden y cómo te contactan, con el principal freno y un siguiente paso sugerido. Revisamos información pública y lo que nos compartas; es sin costo y no obliga a nada.' },
-  { question: '¿Qué incluye y cuánto cuesta?', answer: 'Tu sitio, una página para tu servicio principal, tu ficha de Google, WhatsApp y agenda listos, y tu dirección web, hospedaje y correo. El precio, los tiempos, la vigencia y la renovación llegan por escrito en tu propuesta, antes de pagar nada. Tu dominio y tus cuentas quedan a tu nombre.' },
+  { question: '¿Esto me trae clientes nuevos?', answer: 'No compramos ni prometemos tráfico. Dejamos listo lo que hace que, cuando alguien que no te conoce te busca, te encuentre, entienda qué haces y pueda escribirte. Lo demás depende de tu oferta, tu reputación y tu mercado.' },
+  { question: '¿Incluye un chatbot?', answer: 'No. Conectamos tu WhatsApp con botones y un mensaje inicial que ordena la conversación; las respuestas las das tú o tu equipo.' },
+  { question: '¿Qué recibo en el diagnóstico?', answer: 'Tres observaciones por escrito sobre cómo te encuentran, cómo te entienden y cómo te contactan, con el principal freno y un siguiente paso sugerido. Revisamos información pública y lo que nos compartas; es sin costo y no obliga a nada.' },
+  { question: '¿Qué incluye y cuánto cuesta?', answer: 'Tu sitio con tus servicios, la preparación para buscadores, tu perfil de Google con los mismos datos que tu sitio cuando es elegible, el contacto por WhatsApp y la publicación. El precio y los tiempos llegan por escrito en tu propuesta, antes de pagar nada.' },
   { question: '¿Y si ya tengo página o uso una agenda?', answer: 'Trabajamos con lo que tienes. Si tu página sirve, te decimos qué corregir en lugar de rehacerla. Si usas una agenda, tu sitio lleva un botón hacia ella.' },
-  { question: '¿Qué tengo que hacer yo y cuánto tarda?', answer: 'Contarnos de tu negocio, enviarnos fotos, servicios y horarios, autorizar el acceso a tu ficha de Google y juntar tus ajustes en una sola ronda. El calendario va en tu propuesta y empieza a contar cuando recibimos tu anticipo y tu material completo.' },
+  { question: '¿Qué tengo que hacer yo y cuánto tarda?', answer: 'Contarnos de tu negocio, enviarnos fotos, servicios y horarios, darnos acceso a tu perfil de Google y juntar tus ajustes en una sola ronda. El calendario va en tu propuesta y empieza a contar cuando recibimos tu anticipo y tu material completo.' },
 ];
 
 export const FOOTER = {
-  blurb: 'LSS — Local Systems Studio. Sitio, ficha de Google, WhatsApp y agenda para clínicas y negocios que atienden por cita. Trabajamos a distancia.',
+  blurb: 'Sitio web, Google y WhatsApp para negocios que atienden por cita. Trabajamos a distancia, en español.',
   trust: 'Trabajamos con información auténtica y permisos del titular. Las funciones y proveedores se definen por escrito en cada proyecto.',
 };
