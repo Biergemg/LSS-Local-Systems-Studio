@@ -1,0 +1,94 @@
+{
+  "schema": "lss-web-v10/2",
+  "version": "10.4.2",
+  "name": "LSS WEB V10",
+  "status": "multiclient",
+  "states": ["NOT_STARTED", "IN_PROGRESS", "EVIDENCE_READY", "VERIFIED", "APPROVED", "BLOCKED", "REJECTED"],
+  "stateOrder": ["NOT_STARTED", "IN_PROGRESS", "EVIDENCE_READY", "VERIFIED", "APPROVED"],
+  "kinds": {
+    "document": "Artefacto estructurado; la máquina verifica forma y consistencia cruzada, no veracidad. Máximo: VERIFIED.",
+    "auto": "Se deriva de un registro de ejecución canónico recalculado desde datos crudos. Máximo: VERIFIED.",
+    "creative": "Decisión estética. EVIDENCE_READY basta para explorar y construir un prototipo privado; la aprobación humana firmada (APPROVED) es condición de la publicación.",
+    "review": "Revisión independiente firmada por revisores humanos distintos del constructor. Máximo: APPROVED.",
+    "approval": "Aceptación del titular o autorización de publicación; firma verificada contra anclas de confianza externas."
+  },
+  "layers": {
+    "prototype": ["explore", "build"]
+  },
+  "modes": {
+    "research": ["intake", "research"],
+    "new-build": ["intake", "research", "copy", "cro", "concepts", "styleframes", "motion", "assets", "impact-analysis", "implementation", "critique", "seo", "technical-qa", "independent-review", "owner-acceptance", "publication-authorization"],
+    "revision": ["intake", "impact-analysis", "implementation", "technical-qa", "independent-review", "owner-acceptance", "publication-authorization"],
+    "hotfix": ["intake", "impact-analysis", "implementation", "technical-qa", "owner-acceptance", "publication-authorization"]
+  },
+  "modeOrder": ["research", "hotfix", "revision", "new-build"],
+  "modeFloor": {
+    "hotfixMax": { "files": 6, "changedLines": 60 },
+    "hotfixForbidTouch": ["^package(-lock)?\\.json$", "^v10/", "^\\.github/", "^next\\.config\\.", "^astro\\.config\\.", "^middleware\\.", "^app/api/", "^src/pages/api/"],
+    "newBuildIf": { "newRoutePages": 1, "newComponentFiles": 3, "newPublicMedia": 3 }
+  },
+  "riskFloorByPath": {
+    "critical": ["^\\.github/", "^middleware\\.", "^app/api/", "^src/pages/api/", "^next\\.config\\.", "^astro\\.config\\.", "^v10/(scripts|lib|trust|qa|rubric|skill|tests)/", "^v10/(contract|qa\\.config)\\.json$", "^(AGENTS|CLAUDE)\\.md$"],
+    "high": ["^package(-lock)?\\.json$", "^v10/qa/package(-lock)?\\.json$", "^lib/(analytics|metapixel)", "^components/ui/trackingconsent"],
+    "medium": ["^app/", "^components/", "^src/", "^public/", "^data/"]
+  },
+  "riskEscalation": { "high": ["independent-review"], "critical": ["independent-review"] },
+  "gates": {
+    "intake": { "kind": "document", "stage": "explore", "artifact": "brief.md", "requires": [], "satisfiedAt": "VERIFIED",
+      "doc": { "minBytes": 300, "headings": ["Audiencia", "Objetivo", "Restricciones", "Prueba disponible"] } },
+    "research": { "kind": "document", "stage": "explore", "artifact": "research.md", "requires": ["intake"], "satisfiedAt": "VERIFIED",
+      "doc": { "minBytes": 1200, "headings": ["Hechos", "Inferencias", "Hipótesis", "Vacíos", "Sesgos"] },
+      "sourceRequired": { "file": "sources.json", "minSources": 5, "minDomains": 3, "grades": ["A", "B", "C", "D"], "minGradeAB": 2 },
+      "skillRuns": [{ "skill": "customer-research", "required": true, "procedure": false, "minDecisions": 3, "outputMarkers": [{"label":"Temas o hallazgos","re":"theme|tema|hallazgo"},{"label":"Perfiles","re":"persona|perfil"}] }, { "skill": "site-architecture", "required": true, "procedure": false, "minDecisions": 3, "outputMarkers": [{"label":"Mapa del sitio","re":"sitemap|mapa del sitio|arquitectura"},{"label":"URLs","re":"\\burls?\\b"}] }] },
+    "copy": { "kind": "document", "stage": "explore", "artifact": "copy.md", "requires": ["research"], "satisfiedAt": "VERIFIED",
+      "doc": { "minBytes": 2500, "headings": ["Propuesta de valor", "Hero", "Secciones", "Objeciones", "Afirmaciones y evidencia", "CTA y FAQ"] },
+      "skillRuns": [{ "skill": "copywriting", "required": true, "procedure": false, "minDecisions": 4, "outputMarkers": [{"label":"Anotaciones","re":"anotaci|annotation"},{"label":"Alternativas","re":"alternativ"},{"label":"Meta","re":"\\bmeta\\b|title tag|meta description"}] }] },
+    "cro": { "kind": "document", "stage": "explore", "artifact": "cro.md", "requires": ["copy"], "satisfiedAt": "VERIFIED",
+      "doc": { "minBytes": 1200, "headings": ["Recorrido", "Orden de secciones", "Fricción", "CTA", "Prueba de cinco segundos"] },
+      "skillRuns": [{ "skill": "cro", "required": true, "procedure": false, "minDecisions": 4, "outputMarkers": [{"label":"Mejoras rápidas","re":"quick wins?|mejoras? rápidas?"},{"label":"Alto impacto","re":"high[- ]impact|alto impacto|mayor impacto"},{"label":"Ideas de prueba","re":"test ideas?|ideas? de prueba|experimento"}] }] },
+    "concepts": { "kind": "creative", "stage": "explore", "artifact": "concepts.md", "requires": ["research", "copy", "cro"], "satisfiedAt": "APPROVED", "proceedAt": "EVIDENCE_READY",
+      "doc": { "minBytes": 2000, "headings": ["Referencias", "Territorio A", "Territorio B", "Firma funcional", "Decisión"] },
+      "explorationRequired": { "referencesFile": "referencias.md", "minReferences": 5, "keyframesDir": "exploration/keyframes", "scenes": ["hero", "demo", "conversion"], "widths": [1440, 390], "minTerritories": 2, "storyboardDir": "exploration", "minStoryboards": 2 },
+      "skillRuns": [{ "skill": "frontend-design", "required": true, "procedure": false, "minDecisions": 3, "outputMarkers": [{"label":"Tokens","re":"token"}] }, { "skill": "ui-ux-pro-max", "required": true, "procedure": true, "minDecisions": 4, "outputMarkers": [{"label":"Recomendación adoptada","re":"adoptad|adopted"}] }],
+      "humanDecision": { "scope": "gate:concepts", "minApprovers": 1 } },
+    "styleframes": { "kind": "creative", "stage": "explore", "artifact": "styleframes.md", "requires": ["concepts"], "satisfiedAt": "APPROVED", "proceedAt": "EVIDENCE_READY",
+      "doc": { "minBytes": 600, "headings": ["Desktop", "Móvil", "Rejilla y tipografía", "Estados"] },
+      "requiredImages": { "dir": "styleframes", "desktop": { "prefix": "desktop-", "minWidth": 1280 }, "mobile": { "prefix": "mobile-", "minWidth": 360 } },
+      "humanDecision": { "scope": "gate:styleframes", "minApprovers": 1 } },
+    "motion": { "kind": "creative", "stage": "explore", "artifact": "motion.md", "requires": ["concepts"], "satisfiedAt": "APPROVED", "proceedAt": "EVIDENCE_READY",
+      "doc": { "minBytes": 800, "headings": ["Tokens de movimiento", "Storyboard", "Reduced motion", "Presupuesto"] },
+      "humanDecision": { "scope": "gate:motion", "minApprovers": 1 } },
+    "assets": { "kind": "document", "stage": "build", "artifact": "assets.json", "requires": ["concepts"], "satisfiedAt": "VERIFIED",
+      "licenseRequired": { "inventoryDirs": ["public"], "mediaExt": ["png", "jpg", "jpeg", "webp", "avif", "gif", "svg", "mp4", "webm", "glb", "gltf", "ktx2", "woff", "woff2", "ttf", "otf", "mp3", "ogg"], "allowedLicenses": ["owned", "client-supplied", "CC0-1.0", "MIT", "Apache-2.0", "OFL-1.1", "CC-BY-4.0", "commercial-license"] } },
+    "impact-analysis": { "kind": "document", "stage": "build", "artifact": "impact.md", "requires": ["intake"], "satisfiedAt": "VERIFIED", "riskBased": true,
+      "doc": { "minBytes": 300, "headings": ["Alcance", "Riesgo", "Plan de reversión"] } },
+    "implementation": { "kind": "document", "stage": "build", "artifact": "implementation.json", "requires": ["impact-analysis", "concepts"], "satisfiedAt": "VERIFIED", "commitRequired": true },
+    "critique": { "kind": "document", "stage": "build", "artifact": "critique.md", "requires": ["implementation"], "satisfiedAt": "VERIFIED",
+      "doc": { "minBytes": 1500, "headings": ["Capturas revisadas", "Hallazgos", "Correcciones", "Filtro de calidad"] },
+      "capturesRequired": { "dir": "captures", "manifest": "captures.json", "minShots": 4, "viewports": [390, 1440] },
+      "skillRuns": [{ "skill": "impeccable", "required": true, "procedure": true, "minDecisions": 4, "outputMarkers": [{"label":"Severidad P0-P3","re":"\\bP[0-3]\\b"},{"label":"Detector","re":"detect"}] }] },
+    "seo": { "kind": "document", "stage": "build", "artifact": "seo.md", "requires": ["implementation"], "satisfiedAt": "VERIFIED",
+      "doc": { "minBytes": 800, "headings": ["Metadatos e indexabilidad", "Consultas y respuestas", "Datos estructurados", "Cambios implementados"] },
+      "skillRuns": [{ "skill": "seo-audit", "required": true, "procedure": false, "minDecisions": 3, "outputMarkers": [{"label":"Indexación y metadatos","re":"indexab|canonical|meta description|metadescripci"}] }, { "skill": "ai-seo", "required": true, "procedure": false, "minDecisions": 3, "outputMarkers": [{"label":"Citabilidad en IA","re":"llms\\.txt|ai overviews?|citab|answer engine|motores? de respuesta"}] }, { "skill": "schema", "required": true, "procedure": false, "minDecisions": 3, "outputMarkers": [{"label":"JSON-LD","re":"json-ld"}] }] },
+    "technical-qa": { "kind": "auto", "stage": "build", "artifact": "run-record.json", "requires": ["implementation"], "satisfiedAt": "VERIFIED", "proceedAt": "EVIDENCE_READY", "requiresExecutedTests": true },
+    "independent-review": { "kind": "review", "stage": "validate", "artifact": "review", "requires": ["technical-qa"], "satisfiedAt": "APPROVED", "rubric": "v10/rubric/rubric.json" },
+    "device-qa": { "kind": "creative", "stage": "validate", "artifact": "device-qa.md", "requires": ["technical-qa"], "satisfiedAt": "APPROVED",
+      "doc": { "minBytes": 400, "headings": ["Dispositivos físicos", "Resultados", "Defectos"] },
+      "humanDecision": { "scope": "gate:device-qa", "minApprovers": 1 } },
+    "owner-acceptance": { "kind": "approval", "stage": "publish", "artifact": "approvals/owner-acceptance.json", "requires": ["technical-qa"], "satisfiedAt": "APPROVED",
+      "approval": { "scope": "owner-acceptance", "role": "owner", "bindsTo": ["materialDigest", "humanEvidenceDigest"] } },
+    "publication-authorization": { "kind": "approval", "stage": "publish", "artifact": "approvals/publication.json", "requires": ["owner-acceptance"], "satisfiedAt": "APPROVED",
+      "approval": { "scope": "publication", "role": "owner", "bindsTo": ["materialDigest", "humanEvidenceDigest"] } }
+  },
+  "profiles": {
+    "premium-commercial": { "humanReviewers": 1, "blindReview": false, "extraGates": [] },
+    "signature-studio": { "humanReviewers": 3, "blindReview": true, "extraGates": [] },
+    "cinematic-flagship": { "humanReviewers": 3, "blindReview": true, "extraGates": ["device-qa"] }
+  },
+  "trust": {
+    "namespace": "lss-web-v10",
+    "allowedSigners": "v10/trust/allowed_signers",
+    "roles": "v10/trust/roles.json",
+    "pins": "v10/trust/pins.json"
+  }
+}

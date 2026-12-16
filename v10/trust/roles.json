@@ -1,0 +1,10 @@
+{
+  "schema": "lss-web-v10/roles/1",
+  "principals": {},
+  "rules": [
+    "Cada principal de allowed_signers debe aparecer aquí con al menos un rol.",
+    "Roles válidos: owner, reviewer, builder, ci.",
+    "Separación de funciones: builder no puede coexistir con owner ni reviewer en el mismo principal.",
+    "Un revisor no puede ser el principal declarado como builder del expediente."
+  ]
+}

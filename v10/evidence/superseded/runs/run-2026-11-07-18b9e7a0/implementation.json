@@ -1,0 +1,5 @@
+{
+    "summary":  "Remediación de V10 con runner canónico, verificador de estados derivados, firmas SSH, módulos de conocimiento y CI; el código de la aplicación del sitio no cambia.",
+    "baseCommit":  "cfe17ac9b9dad6d7d9c24419630ee82f1eefbaa1",
+    "commit":  "ef81e9dbe9bf981c1d676290b36a4442128f2da4"
+}

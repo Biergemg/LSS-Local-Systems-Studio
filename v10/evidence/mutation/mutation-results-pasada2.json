@@ -1,0 +1,118 @@
+{
+  "schema": "lss-web-v10/mutation-results/1",
+  "generatedAt": "2026-11-07T07:29:34.428Z",
+  "node": "v22.17.1",
+  "platform": "win32",
+  "note": "Adecuación de las pruebas adversariales propias frente a mutaciones del verificador; NO es certificación independiente.",
+  "mutants": 5,
+  "killed": 5,
+  "survived": 0,
+  "errors": 0,
+  "control": "CONTROL_OK",
+  "results": [
+    {
+      "id": "M00",
+      "desc": "CONTROL: cambio idéntico (debe sobrevivir)",
+      "file": "v10/lib/trust.mjs",
+      "killers": [
+        "T00",
+        "T00b",
+        "T02",
+        "T05a",
+        "T06b",
+        "T07b",
+        "T25",
+        "T31"
+      ],
+      "stage1": {
+        "exit": 0,
+        "ms": 122915,
+        "firstFail": null,
+        "tail": "PASS T31 [ataque 12] Skills no sincronizadas y skill V8 descubrible: sync-skills lo detecta (HOME aislado) | ADVERSARIAL: 8/8 pruebas con resultado esperado"
+      },
+      "status": "CONTROL_OK"
+    },
+    {
+      "id": "M03",
+      "desc": "trust: el constructor puede firmar como titular/revisor",
+      "file": "v10/lib/trust.mjs",
+      "killers": [
+        "T05a",
+        "T05d",
+        "T40"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 48997,
+        "firstFail": "FAIL T40 [ataque 5] Principal con rol owner que figura como constructor en el manifiesto no puede aprobar su propio trabajo (SIGNER_IS_BUILDER)      códigos: falta SIGNER_IS_BUILDER en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M06",
+      "desc": "pins: pins sin firma válida se aceptan",
+      "file": "v10/lib/pins.mjs",
+      "killers": [
+        "T22",
+        "T00b",
+        "T26",
+        "T33",
+        "T41"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 86182,
+        "firstFail": "FAIL T41 [ataque 2] pins.json presente pero con firma inválida (clave ajena, rol incorrecto o ausente) queda UNSIGNED, no aceptado      clave fuera de allowed_signers: esperado \"UNSIGNED\", obtenido \"SIGNED\""
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M08",
+      "desc": "qa-verify: no se detecta digest de material falsificado",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T07a",
+        "T14",
+        "T03a",
+        "T42"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 65555,
+        "firstFail": "FAIL T42 [ataque 7] Digest de material del registro de QA falsificado (cadena y hashes recalculados): QA_MATERIAL_DIGEST_FORGED      códigos: falta QA_MATERIAL_DIGEST_FORGED en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M18",
+      "desc": "qa-verify: un árbol de trabajo sucio no invalida el QA",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T16b",
+        "T43"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 29606,
+        "firstFail": "FAIL T43 [ataque —] El VERIFICADOR (no solo el runner) rechaza un QA cuando el árbol material está sucio al verificar (WORKTREE_DIRTY); T16b solo cubría el runner      códigos: falta WORKTREE_DIRTY en []"
+      },
+      "status": "KILLED"
+    },
+    {
+      "id": "M19",
+      "desc": "qa-verify: no se exige atestación de CI cuando se requiere",
+      "file": "v10/lib/qa-verify.mjs",
+      "killers": [
+        "T24b",
+        "T25",
+        "T44"
+      ],
+      "stage1": {
+        "exit": 1,
+        "ms": 67119,
+        "firstFail": "FAIL T44 [ataque 3] Con --require-ci (requireCi) un QA de procedencia LOCAL queda BLOQUEADO (QA_CI_ATTESTATION_REQUIRED); sin la bandera sigue verificable      códigos: falta QA_CI_ATTESTATION_REQUIRED en []"
+      },
+      "status": "KILLED"
+    }
+  ]
+}

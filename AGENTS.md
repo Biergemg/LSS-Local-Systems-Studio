@@ -1,102 +1,31 @@
 <!-- BEGIN:nextjs-agent-rules -->
 # This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+This version may have breaking changes. Before changing Next.js APIs, read the matching guide in node_modules/next/dist/docs/ and check deprecations.
 <!-- END:nextjs-agent-rules -->
 
----
+# LSS WEB V10 — contrato obligatorio de este proyecto
 
-# AGENTS.md — Multi-Agent Coordination
+Toda tarea de diseño, construcción, animación, contenido, SEO, CRO, accesibilidad, QA o release web sigue una única **Agent Skill** orquestadora: `lss-web-v10` (copia de `v10/skill/SKILL.md`). Las skills especialistas se invocan realmente; jamás se simulan ni se sustituyen por una referencia textual. El producto se llama solo LSS WEB V10.
+1. Leer `v10/README.md`, `v10/contract.json`, `v10/project.json` y la skill local antes de iniciar. Sin núcleo `v10/` → `BLOCKED: CORE_NOT_INSTALLED`.
+2. Cuatro etapas: **explorar → construir → validar → publicar**. Explorar y construir (hasta un **prototype** privado funcional) **no exigen firmas**. Publicar sí: firma humana auténtica del titular.
+3. El mensaje va antes que el diseño: `copy` y `cro` preceden a `concepts`. Los territorios se construyen y se muestran capturados; un documento no es el entregable.
+4. Modos `research` / `new-build` / `revision` / `hotfix` (el mínimo se calcula del diff) y playbooks Premium Comercial / Signature Studio / Cinematic Flagship.
+5. Un único agente edita; las revisiones no se autocalifican; el agente **no firma ni aprueba**, no genera claves del titular y no modifica `v10/trust/**`, `v10/scripts/**`, `v10/lib/**`, `v10/qa/**`, `v10/qa.config.json`, la rúbrica ni el contrato.
+6. Evidencia: `init-run.mjs` → artefactos en `v10/runs/<id>/` → `capture.mjs` → `run-qa.mjs --mode new-build` → `verify-run.mjs <id> --require prototype`. Los gates sin evidencia ejecutada son `BLOCKED`.
+7. Bloqueos y estado: `node v10/scripts/status.mjs <runId>` distingue lo que resuelve el agente de lo que es solo del titular (y solo para publicar).
+8. Antes de declarar nada: `node v10/scripts/check-contract.mjs`. La publicación exige firmas humanas verificadas y autorización explícita.
+9. Nunca publicar, usar credenciales, instalar software ajeno al QA o cambiar DNS/repositorios remotos sin autorización humana explícita.
+10. Un cliente nuevo se crea siempre con `node <núcleo>/v10/scripts/new-client.mjs --dir <carpeta> --name "<negocio>"`; nunca copiando archivos a mano. Un defecto del núcleo se corrige en el repositorio canónico y se propaga con `node <núcleo>/v10/scripts/update-core.mjs --client <carpeta>`; jamás se parchea dentro de la rama de trabajo.
+11. No prometer rendimiento, resultados comerciales, testimonios o méritos no observados. Sin fotografía real se usa ilustración **etiquetada como tal**.
+12. **Higgsfield OFF por defecto.** Antes de llamar cualquier función de Higgsfield preguntar literalmente «¿Quieres que use Higgsfield para esta tarea (puede requerir suscripción o créditos), o lo dejamos y continúo con la arquitectura gold standard de V10?». Sin autorización clara, continuar sin Higgsfield; no pausar ni degradar el proyecto. Si autoriza: precio y presupuesto por tarea; contrato/suscripción con aprobación separada; `node v10/scripts/higgsfield-gate.mjs` obligatorio. Ver `v10/references/higgsfield-opt-in.md`.
+13. No crear V11 ni otra variante del sistema; toda mejora se incorpora a la única skill V10, con pruebas. No declarar nivel élite ni top sin evaluación creativa independiente.
+14. **Preflight de skills:** antes de abrir un expediente corre `node v10/scripts/skills-preflight.mjs --agent both` (las 10 skills especializadas, con SKILL.md y sha256 aprobados en `v10/skills/approved-sources.json`); `init-run.mjs` lo ejecuta con `--ensure` automático, sin bypass, y aborta sin efectos si falla. Sin fuente aprobada → `SKILL_SOURCE_REVIEW_REQUIRED`: no instales por otra vía ni inventes aprobaciones. Orden: intake → research (customer-research, site-architecture) → copy → cro → concepts (frontend-design, luego ui-ux-pro-max) → construir → critique (impeccable) → seo → technical-qa → revisión humana.
+15. **Skills aplicadas, no solo nombradas (10.4.2):** una sesión por sitio, abierta en su carpeta (si falta `v10/contract.json` → BLOCKED `WRONG_SESSION_ROOT`). Invoca la skill del gate con la herramienta `Skill` ANTES de escribir su documento y otra vez después de cada compactación; el hook `v10/hooks/skill-gate.mjs` (registrado en `.claude/settings.json`) bloquea la escritura si no. Cada decisión cita el archivo que cambia o dice «rechazada» con motivo. El flujo sigue hasta critique y seo (`node v10/scripts/status.mjs <id>`).
 
-> Define qué agente maneja qué fase, el protocolo de handoff entre fases,
-> y el exit gate que cada fase debe cumplir antes de que comience la siguiente.
-
----
-
-## Phase Table
-
-| Phase | Agent / Role | Produces | Consumes | Exit Gate |
-|-------|-------------|----------|----------|-----------|
-| `init` | Setup agent | CLAUDE.md, baseline | — | Contrato cargado; agente conoce el stack sin necesidad de que le digan |
-| `explore` | Research agent | Mapa de arquitectura, lista de dependencias | CLAUDE.md | Agente describe estructura y restricciones del proyecto correctamente |
-| `propose` | Design agent | 2–3 opciones de solución con tradeoffs | Explore output | Humano selecciona opción |
-| `spec` | Spec agent | Documento de especificación detallado | Selected proposal | Spec revisada y aprobada por humano |
-| `design` | Design agent | Diseño técnico, definiciones de interfaz | Approved spec | Diseño revisado (sin Critical findings) |
-| `tasks` | Planning agent | Lista de tareas atómicas con dependencias | Approved design | Tareas son independientemente testeables; cada una tiene un test stub |
-| `apply` | Implementation agent | Código funcionando + tests | Task list | Gates 1 y 2 pasan para cada tarea |
-| `verify` | Review agent | Reporte de revisión (Critical / Important / Minor / Approved) | Apply output | Sin Critical ni Important findings sin resolver |
-| `archive` | Archive agent | HANDOVER.md, mem_session_summary, CLAUDE.md actualizado | Verify output | La próxima sesión puede retomar desde el archive sin re-derivación |
-
----
-
-## Phase Rules
-
-1. Cada fase produce un **artefacto concreto** antes de que comience la siguiente.
-2. Ninguna fase omite su exit gate.
-3. **Aprobación humana requerida en:**
-   - `propose → spec` (humano selecciona el approach)
-   - `spec → design` (humano aprueba la especificación)
-   - `verify → archive` (humano revisa el reporte final)
-4. Si un exit gate falla, la fase actual **no está completa** — volver al
-   inicio de esa fase, no a la fase anterior.
-5. Las fases que producen código (`apply`) deben incluir tests. Código sin
-   un test en falla correspondiente no puede salir de la fase `apply`.
-
----
-
-## Agent Assignment
-
-| Phase | Assigned agent | Notes |
-|-------|---------------|-------|
-| init | claude-code | Completado 2026-04-25 |
-| explore | claude-code | |
-| propose | claude-code | |
-| spec | claude-code | |
-| design | claude-code | |
-| tasks | claude-code | |
-| apply | claude-code | |
-| verify | claude-code (subagent) | Idealmente diferente al agente de apply |
-| archive | claude-code | |
-
----
-
-## Handoff Protocol
-
-Al hacer handoff de una fase a la siguiente, el agente que completa debe:
-
-1. Confirmar que el exit gate pasó (evidencia específica, no "creo que está listo")
-2. Actualizar `.ai-context/session-context.md` con el evento de completión de fase
-3. Actualizar HANDOVER.md con: qué se produjo, qué debe recibir la siguiente fase,
-   y decisiones abiertas que el siguiente agente debe conocer
-4. Ejecutar `mem_save` con un resumen de decisiones tomadas en esta fase
-5. Nombrar explícitamente el artefacto producido: ruta de archivo y descripción breve
-
-El agente receptor debe:
-1. Leer HANDOVER.md antes de cualquier acción
-2. Ejecutar `mem_context` para cargar historial de fases
-3. Confirmar qué artefacto recibió y que está completo
-4. No comenzar trabajo hasta confirmar el artefacto de entrada
-
----
-
-## Escalation Protocol
-
-Si un agente encuentra un blocker que impide completar la fase actual:
-
-1. Detenerse — no intentar sortear el blocker unilateralmente
-2. Documentar el blocker en HANDOVER.md bajo "Open Questions"
-3. Escalar al humano con: qué es el blocker, qué información se necesita,
-   qué opciones existen, y cuál recomienda el agente
-4. No avanzar a la siguiente fase mientras esté bloqueado
-
----
-
-## Active Project State
-
-| Field | Value |
-|-------|-------|
-| Current phase | explore |
-| Last completed phase | init |
-| Last completed on | 2026-04-25 |
-| Next action | Mapear arquitectura actual del proyecto lss-web |
-| Blocking items | None |
+## Fuentes de verdad y seguridad
+* Oferta, claims y políticas: documentación aprobada por el titular; no inventar pruebas sociales, clientes, resultados ni garantías.
+* No tocar secretos, `.env*`, DNS, Vercel, GitHub remoto (incluidas reglas de branch protection), pagos ni licencias sin aprobación explícita.
+* Las herramientas de QA viven aisladas en `v10/qa/` con su propio lockfile; no se añaden al build del sitio. Modificar `.github/workflows/` o los lockfiles requiere que el titular lo haya pedido y queda registrado en `impact.md` (riesgo crítico/alto).
+* Archivos generados (`next-env.d.ts`, `*.tsbuildinfo`, `.ai-context/session-context.md`) están ignorados y no se versionan; no editarlos a mano.
+* Respetar cambios locales preexistentes. Un gate fallido produce reporte verificable y estado `BLOCKED`, nunca un bypass.
+* Evidencias, auditorías y artefactos estéticos no son equivalentes; la calidad creativa la evalúa una revisión independiente humana.

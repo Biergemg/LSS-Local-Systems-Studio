@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+next-env.d.ts
+*.tsbuildinfo
+.ai-context/session-context.md
+v10/qa/node_modules/
+v10/runs/*/qa/
+v10/runs/*/run-record.json
+v10/runs/*/verification.json
+test-results/
+playwright-report/

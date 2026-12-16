@@ -1,0 +1,140 @@
+﻿{
+  "runId": "run-2026-11-07-18b9e7a0",
+  "global": [],
+  "risk": {
+    "floor": "critical",
+    "declared": "critical",
+    "effective": "critical"
+  },
+  "floors": {
+    "modeFloor": "revision",
+    "riskFloor": "critical"
+  },
+  "gates": {
+    "intake": {
+      "state": "VERIFIED",
+      "kind": "document",
+      "satisfiedAt": "VERIFIED",
+      "reasons": [],
+      "detail": {}
+    },
+    "impact-analysis": {
+      "state": "VERIFIED",
+      "kind": "document",
+      "satisfiedAt": "VERIFIED",
+      "reasons": [],
+      "detail": {}
+    },
+    "implementation": {
+      "state": "VERIFIED",
+      "kind": "document",
+      "satisfiedAt": "VERIFIED",
+      "reasons": [],
+      "detail": {}
+    },
+    "technical-qa": {
+      "state": "BLOCKED",
+      "kind": "auto",
+      "satisfiedAt": "VERIFIED",
+      "reasons": [
+        "CHECK_NOT_VERIFIED: licenses: CHECK_FAILED: licenses paso 0: exit=1 signal=null timeout=false",
+        "CHECK_NOT_VERIFIED: e2e: CHECK_FAILED: e2e paso 0: exit=1 signal=null timeout=false",
+        "CHECK_NOT_VERIFIED: browser: TEST_NOT_PASSED: browser@chromium-390: [browser] una ruta inexistente responde 404 con navegaci├│n de regreso (unexpected/failed)",
+        "CHECK_NOT_VERIFIED: cross-browser: TEST_NOT_PASSED: cross-browser@firefox-1440: [browser] / carga sin errores, con idioma, t├¡tulo y un ├║nico h1 (unexpected/failed)",
+        "CHECK_NOT_VERIFIED: performance: BUDGET_EXCEEDED: /@mobile.lcpMs: 3560.73 > 2500"
+      ],
+      "detail": {
+        "provenance": "LOCAL_UNATTESTED",
+        "metrics": {
+          "/@mobile": {
+            "lcpMs": 3560.734999999999,
+            "cls": 0,
+            "tbtMs": 631.9999999999995,
+            "scriptKB": 155.0166015625,
+            "imageKB": 0,
+            "totalKB": 284.5771484375
+          },
+          "/@desktop": {
+            "lcpMs": 683.8385499999999,
+            "cls": 0,
+            "tbtMs": 60,
+            "scriptKB": 155.0166015625,
+            "imageKB": 0,
+            "totalKB": 284.5771484375
+          },
+          "/servicios/presencia-digital@mobile": {
+            "lcpMs": 2910.75655,
+            "cls": 0,
+            "tbtMs": 262,
+            "scriptKB": 157.9716796875,
+            "imageKB": 0,
+            "totalKB": 282.146484375
+          },
+          "/servicios/presencia-digital@desktop": {
+            "lcpMs": 625.2645,
+            "cls": 0,
+            "tbtMs": 33,
+            "scriptKB": 157.9716796875,
+            "imageKB": 0,
+            "totalKB": 282.146484375
+          }
+        },
+        "perCheck": {
+          "lint": "OK",
+          "typecheck": "OK",
+          "build": "OK",
+          "links": "OK",
+          "licenses": "FAIL",
+          "browser": "FAIL",
+          "cross-browser": "FAIL",
+          "responsive": "OK",
+          "keyboard": "OK",
+          "reduced-motion": "OK",
+          "ctas-and-forms": "OK",
+          "e2e": "FAIL",
+          "accessibility": "OK",
+          "performance": "FAIL"
+        }
+      }
+    },
+    "independent-review": {
+      "state": "NOT_STARTED",
+      "kind": "review",
+      "satisfiedAt": "APPROVED",
+      "reasons": [
+        "AWAITING_HUMAN_REVIEWS"
+      ],
+      "detail": {
+        "valid": 0,
+        "required": 1,
+        "aiCriticReportedSeparately": {
+          "present": false
+        }
+      }
+    },
+    "owner-acceptance": {
+      "state": "NOT_STARTED",
+      "kind": "approval",
+      "satisfiedAt": "APPROVED",
+      "reasons": [],
+      "detail": {}
+    },
+    "publication-authorization": {
+      "state": "NOT_STARTED",
+      "kind": "approval",
+      "satisfiedAt": "APPROVED",
+      "reasons": [],
+      "detail": {}
+    }
+  },
+  "release": {
+    "technical": "BLOCKED",
+    "artisticReview": "PENDING",
+    "ownerAcceptance": "NOT_STARTED",
+    "publication": "NOT_AUTHORIZED",
+    "authenticity": "NOT_CERTIFIED",
+    "trustIssues": [],
+    "verifierPins": "MISSING",
+    "allGatesSatisfied": false
+  }
+}

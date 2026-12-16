@@ -1,0 +1,6 @@
+e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e  archivo-latin-standard-normal.woff2  (@fontsource-variable/archivo@5.3.0)
+77fefe8ca19b9f69b5284832c519e0493127c1f091f0a8936884be7721c4e618  inter-tight-latin-wght-normal.woff2  (@fontsource-variable/inter-tight@5.3.0)
+6e4f2958c3a7c4a80acde4e5a679abe7e01bc1e30b92be3c7a8b696ef401d101  newsreader-latin-standard-normal.woff2  (@fontsource-variable/newsreader@5.3.0)
+0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d  space-grotesk-latin-wght-normal.woff2  (@fontsource-variable/space-grotesk@5.3.0)
+08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7  ibm-plex-mono-latin-400-normal.woff2  (@fontsource/ibm-plex-mono@5.3.0)
+01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22  ibm-plex-mono-latin-500-normal.woff2  (@fontsource/ibm-plex-mono@5.3.0)

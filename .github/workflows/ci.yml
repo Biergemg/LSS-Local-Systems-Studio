@@ -1,5 +1,7 @@
 name: CI
 
+# Estado: definido y validado localmente (sintaxis y lógica). NO verificado en GitHub: la ejecución remota,
+# la atestación y las reglas de branch protection requieren que el titular las active (ver v10/docs/TRUST-MODEL.md).
 on:
   pull_request:
     branches: [main]
@@ -7,17 +9,94 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build, lint y tipos
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: V10 contrato (incluye guarda de claves inertes y skills sincronizadas)
+        run: npm run v10:check
+      - name: V10 pruebas adversariales reales
+        run: npm run v10:adversarial
       - run: npm run lint
-      - run: npx tsc --noEmit
+      - name: Tipos (next typegen genera next-env.d.ts, que no se versiona)
+        run: npx --no-install next typegen && npx --no-install tsc --noEmit
       - run: npm run build
+
+  v10-release-evidence:
+    name: V10 QA canónico y verificación de expediente
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      # El verificador que juzga el PR es el de la BASE protegida, no el de la rama candidata.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: candidate/package-lock.json
+      - name: Detectar expedientes de release en el PR
+        id: runs
+        working-directory: candidate
+        run: |
+          IDS=$(git diff --name-only origin/main...HEAD -- 'v10/runs/*/manifest.json' | xargs -r -n1 dirname | xargs -r -n1 basename | tr '\n' ' ')
+          echo "ids=$IDS" >> "$GITHUB_OUTPUT"
+          echo "Expedientes: ${IDS:-ninguno}"
+      - name: Instalar dependencias y navegadores
+        if: steps.runs.outputs.ids != ''
+        working-directory: candidate
+        run: |
+          npm ci
+          npm ci --prefix v10/qa
+          npm exec --prefix v10/qa -- playwright install --with-deps chromium firefox webkit
+      - name: Ejecutar QA canónico en CI (hechos, no veredicto)
+        if: steps.runs.outputs.ids != ''
+        working-directory: candidate
+        run: |
+          for id in ${{ steps.runs.outputs.ids }}; do
+            MODE=$(node -p "require('./v10/runs/$id/manifest.json').mode")
+            node ../trusted/v10/scripts/run-qa.mjs --root . --run "$id" --mode "$MODE"
+          done
+      - name: Atestar procedencia del registro de QA
+        if: steps.runs.outputs.ids != ''
+        id: attest
+        # v4 = envoltorio de actions/attest@v4 (README oficial de attest-build-provenance). Compatibilidad verificada en la documentación:
+        # mismo input `subject-path` y mismo output `bundle-path`; permisos requeridos id-token+attestations (ya declarados);
+        # `artifact-metadata: write` solo aplica a registros de almacenamiento (create-storage-record, que requiere push-to-registry: no usado).
+        # Requiere runner >= 2.327.1 (ubuntu-latest alojado por GitHub lo cumple). NO ejecutado en GitHub desde este entorno (ver R-06).
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: candidate/v10/runs/*/run-record.json
+      - name: Verificar con el verificador de la base (anclas y pins desde la base)
+        if: steps.runs.outputs.ids != ''
+        working-directory: candidate
+        run: |
+          for id in ${{ steps.runs.outputs.ids }}; do
+            cp "${{ steps.attest.outputs.bundle-path }}" "v10/runs/$id/ci-attestation.jsonl"
+            node ../trusted/v10/scripts/verify-run.mjs "$id" --root . --require technical --write
+          done

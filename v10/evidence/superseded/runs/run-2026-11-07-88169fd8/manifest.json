@@ -1,0 +1,9 @@
+{
+  "schema": "lss-web-v10/run/2",
+  "runId": "run-2026-11-07-88169fd8",
+  "mode": "revision",
+  "profile": "premium-commercial",
+  "builderId": "claude",
+  "commit": "5f350ce4b9d47b18df2dfac8058e2daaffc010ca",
+  "baseCommit": "cfe17ac9b9dad6d7d9c24419630ee82f1eefbaa1"
+}

@@ -1,23 +1,25 @@
-import { NAV_LINKS, PROCESS } from '@/data/content';
+import { PROCESS } from '@/data/content';
 
-/* Sala de lectura 2 · cómo trabajamos (papel crema: reposo después de la toma nocturna). */
+/* Proceso en cuatro pasos y las tres condiciones que protegen al cliente. */
 export default function ProcessSection() {
   return (
-    <section id="proceso" className="room room-paper" aria-labelledby="h-proceso">
-      <div className="wrap">
-        <p className="k"><i aria-hidden="true" />{NAV_LINKS[1].label}</p>
-        <h2 id="h-proceso" className="t-room">{PROCESS.title}</h2>
-        <ol className="steps">
+    <section id="proceso" className="section section-alt" aria-labelledby="proceso-title">
+      <div className="container">
+        <div className="section-head">
+          <p className="eyebrow">{PROCESS.eyebrow}</p>
+          <h2 id="proceso-title" className="h2">{PROCESS.title}</h2>
+        </div>
+        <ol className="cols cols-4">
           {PROCESS.steps.map((s, i) => (
-            <li className="step" key={s.title}>
-              <span className="step-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-              <h3>{s.title}</h3>
+            <li className="card" key={s.title}>
+              <p className="micro"><span className="idx">{String(i + 1).padStart(2, '0')}</span></p>
+              <h3 className="h3">{s.title}</h3>
               <p>{s.text}</p>
             </li>
           ))}
         </ol>
-        <ul className="assure">
-          {PROCESS.assurances.map((a) => (<li key={a}>{a}</li>))}
+        <ul className="assurances">
+          {PROCESS.assurances.map((a) => <li key={a}>{a}</li>)}
         </ul>
       </div>
     </section>

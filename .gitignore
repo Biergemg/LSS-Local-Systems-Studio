@@ -23,3 +23,15 @@ _privado*/
 *.confidential.md
 .env.*
 !.env.example
+
+# V10 — archivos generados y evidencia cruda: no se versionan (convención Next.js: next-env.d.ts y *.tsbuildinfo se ignoran)
+next-env.d.ts
+*.tsbuildinfo
+.ai-context/session-context.md
+test-results/
+playwright-report/
+.lighthouseci/
+v10/qa/node_modules/
+v10/runs/*/qa/
+v10/runs/*/run-record.json
+v10/runs/*/verification.json

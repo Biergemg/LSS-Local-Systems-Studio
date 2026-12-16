@@ -6,7 +6,19 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "v10:check": "node v10/scripts/check-contract.mjs",
+    "v10:test": "node v10/tests/adversarial.mjs",
+    "v10:adversarial": "node v10/tests/adversarial.mjs",
+    "v10:init": "node v10/scripts/init-run.mjs",
+    "v10:run-qa": "node v10/scripts/run-qa.mjs",
+    "v10:verify": "node v10/scripts/verify-run.mjs",
+    "v10:bootstrap": "node v10/scripts/bootstrap-project.mjs",
+    "preview": "node v10/scripts/preview.mjs",
+    "v10:capture": "node v10/scripts/capture.mjs",
+    "v10:status": "node v10/scripts/status.mjs",
+    "v10:trust-init": "node v10/scripts/trust-init.mjs",
+    "v10:sign": "node v10/scripts/sign.mjs"
   },
   "dependencies": {
     "next": "16.2.4",

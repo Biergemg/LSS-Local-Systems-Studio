@@ -1,0 +1,12 @@
+{
+  "schema": "lss-web-v10/project/1",
+  "framework": "next",
+  "name": "{{name}}",
+  "slug": "{{slug}}",
+  "locale": "{{locale}}",
+  "indexable": false,
+  "build": { "dir": "out", "serve": "static" },
+  "routes": { "require": ["/"], "lighthouse": [], "maxAudit": 24 },
+  "cta": { "primary": "^(https://wa[.]me/|tel:|mailto:|/contacto|#contacto)" },
+  "features": {}
+}

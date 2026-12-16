@@ -1,0 +1,3 @@
+﻿added 205 packages, and audited 206 packages in 51s
+30 vulnerabilities (20 moderate, 10 high)
+NPM_EXIT=0
